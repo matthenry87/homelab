@@ -24,3 +24,5 @@ public_apps = {
   # "grafana" = { service = "http://grafana.home.svc.cluster.local" }
   # "frigate" = { service = "http://frigate.frigate.svc.cluster.local:5000" }
 }
+
+# (CI smoke test: this comment proves plan-on-PR works. Safe to keep or drop.)
