@@ -1,5 +1,7 @@
-# docker-wyze-bridge: pulls the Wyze cams and republishes them (RTSP/WebRTC) via its
-# bundled go2rtc on :1984. HA's 6 "generic" cameras use http://<lb-ip>:1984/api/frame.jpeg?src=<name>.
+# docker-wyze-bridge: pulls the Wyze cams and republishes them (RTSP/WebRTC/HLS).
+# The HA add-on ran an unreleased 4.x build that served go2rtc on :1984; the published
+# images stop at 3.10.x, which serves snapshots from the web UI on :5000 instead.
+# HA's 6 "generic" cameras point at http://192.168.50.224:5000/snapshot/<name>.jpg.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata: {name: wyze-bridge-tokens, namespace: home}
@@ -32,12 +34,11 @@ spec:
             - {name: WB_AUTH, value: "False"}          # LAN-only; no stream auth, as on the add-on
             - {name: TZ, value: America/Denver}
           ports:
-            - {containerPort: 1984, name: go2rtc}
+            - {containerPort: 5000, name: web}
             - {containerPort: 8554, name: rtsp}
             - {containerPort: 8888, name: hls}
-            - {containerPort: 5000, name: web}
           resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {memory: 2Gi}}
-          readinessProbe: {httpGet: {path: /api/streams, port: 1984}, initialDelaySeconds: 30, periodSeconds: 20, failureThreshold: 10}
+          readinessProbe: {httpGet: {path: /, port: 5000}, initialDelaySeconds: 30, periodSeconds: 20, failureThreshold: 10}
           volumeMounts: [{name: tokens, mountPath: /tokens}]
       volumes:
         - {name: tokens, persistentVolumeClaim: {claimName: wyze-bridge-tokens}}
@@ -52,7 +53,6 @@ spec:
   type: LoadBalancer
   selector: {app: wyze-bridge}
   ports:
-    - {name: go2rtc, port: 1984, targetPort: 1984}
     - {name: rtsp, port: 8554, targetPort: 8554}
     - {name: hls, port: 8888, targetPort: 8888}
     - {name: web, port: 5000, targetPort: 5000}
