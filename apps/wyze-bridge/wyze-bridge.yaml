@@ -20,13 +20,15 @@ spec:
     metadata:
       labels: {app: wyze-bridge}
     spec:
+      hostNetwork: true          # Wyze cams use TUTK/IOTC P2P, which fails behind pod-network NAT
+      dnsPolicy: ClusterFirstWithHostNet
       containers:
         - name: wyze-bridge
           image: ghcr.io/idisposable/docker-wyze-bridge:3.10.9  # IDisposable fork, same as the add-on; serves go2rtc on :1984
           envFrom:
             - secretRef: {name: wyze-bridge-auth}
           env:
-            - {name: WB_IP, value: "192.168.50.224"}   # advertised in stream URLs
+            - {name: WB_IP, value: "192.168.50.10"}    # advertised in stream URLs (host network)
             - {name: NET_MODE, value: ANY}
             - {name: QUALITY, value: HD}
             - {name: ENABLE_AUDIO, value: "True"}
@@ -42,17 +44,5 @@ spec:
           volumeMounts: [{name: tokens, mountPath: /tokens}]
       volumes:
         - {name: tokens, persistentVolumeClaim: {claimName: wyze-bridge-tokens}}
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: wyze-bridge
-  namespace: home
-  annotations: {metallb.io/loadBalancerIPs: 192.168.50.224}
-spec:
-  type: LoadBalancer
-  selector: {app: wyze-bridge}
-  ports:
-    - {name: rtsp, port: 8554, targetPort: 8554}
-    - {name: hls, port: 8888, targetPort: 8888}
-    - {name: web, port: 5000, targetPort: 5000}
+# No Service: hostNetwork publishes 5000 (web/snapshots), 8554 (RTSP), 8888 (HLS)
+# directly on 192.168.50.10.
