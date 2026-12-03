@@ -2,6 +2,10 @@
 # exclude-from-external-load-balancers label (MetalLB can announce from this node).
 apiVersion: v1alpha1
 kind: KubeNodeConfig
-nodeIP: {}
+nodeIP:
+  # Pin the kubelet to the LAN NIC. Tailscale's hostNetwork pod adds a 100.64/10
+  # address on the host, and kubelet otherwise re-registers the node with it.
+  validSubnets:
+    - 192.168.50.0/24
 labels:
   node-role.kubernetes.io/control-plane: ""
