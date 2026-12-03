@@ -25,7 +25,13 @@ spec:
           securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
           ports: [{containerPort: 3000, name: http}]
           env:
-            - {name: GF_SERVER_ROOT_URL, value: "http://192.168.50.222/"}
+            # Must be the PUBLIC hostname now that the tunnel publishes Grafana:
+            # root_url is what Grafana builds absolute links and post-login
+            # redirects from, so leaving it as the LAN IP bounced external users
+            # to 192.168.50.222. Browsing by LAN IP still works - the UI's own
+            # asset and API paths are relative - only absolute links (share URLs,
+            # alert notifications) resolve to the public name, which is correct.
+            - {name: GF_SERVER_ROOT_URL, value: "https://grafana.matthenry87.com/"}
             - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
             - {name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false"}
           envFrom:

@@ -43,7 +43,11 @@ spec:
             - {name: TZ, value: America/Denver}
             - {name: LIBVA_DRIVER_NAME, value: iHD}
           ports:
+            # 5000 is the UNAUTHENTICATED port - LAN and the HA integration only.
+            # 8971 is the authenticated one (TLS, self-signed) and is what the
+            # cloudflared tunnel publishes to the internet. Keep them straight.
             - {containerPort: 5000, name: http}
+            - {containerPort: 8971, name: auth}
             - {containerPort: 8554, name: rtsp}
             - {containerPort: 8555, name: webrtc}
           securityContext:
@@ -76,4 +80,5 @@ spec:
   selector: {app: frigate}
   ports:
     - {name: http, port: 5000, targetPort: 5000}
+    - {name: auth, port: 8971, targetPort: 8971}   # authenticated; tunnel origin
     - {name: rtsp, port: 8554, targetPort: 8554}

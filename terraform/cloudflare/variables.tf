@@ -46,12 +46,17 @@ variable "public_apps" {
       path           optional regex to match only part of a hostname's traffic.
       origin_request optional per-app origin tweaks (self-signed TLS, host header).
       comment        optional note on the DNS record.
+      access         put Cloudflare Access (email OTP) in front. DEFAULTS TO TRUE:
+                     a tunnel authenticates nothing, so opting out means the app's
+                     own password is the only thing on the public internet in front
+                     of it. Set it to false deliberately and say why.
   EOT
 
   type = map(object({
     service = string
     path    = optional(string)
     comment = optional(string)
+    access  = optional(bool, true)
     origin_request = optional(object({
       http_host_header   = optional(string)
       no_tls_verify      = optional(bool)
@@ -59,4 +64,35 @@ variable "public_apps" {
       origin_server_name = optional(string)
     }))
   }))
+}
+
+variable "access_emails" {
+  description = <<-EOT
+    Addresses allowed through Cloudflare Access. Each one can request a one-time
+    PIN at the sign-in page; anything else is refused at the edge.
+
+    These are the only accounts that can reach a protected app from outside the
+    LAN, so this list is the perimeter - keep it short.
+  EOT
+  type        = list(string)
+
+  validation {
+    condition     = length(var.access_emails) > 0
+    error_message = "At least one address is required, or no one can get in."
+  }
+
+  validation {
+    condition     = alltrue([for e in var.access_emails : can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", e))])
+    error_message = "Every entry must be a plain email address (Access matches these exactly)."
+  }
+}
+
+variable "access_session_duration" {
+  description = <<-EOT
+    How long an Access session lasts before Cloudflare asks for a new PIN.
+    Accepts Go-style durations: "30m", "8h", "24h", "168h". Not unlimited -
+    this is the window in which a stolen laptop still has your cluster.
+  EOT
+  type        = string
+  default     = "24h"
 }
