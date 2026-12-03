@@ -1,8 +1,7 @@
 # Home Assistant Container. hostNetwork is required for mDNS/SSDP/DLNA/Cast/HomeKit discovery
 # (Samsung TVs, Google Cast, Rachio HomeKit bridge, AsusWRT/UPnP).
 #
-# replicas starts at 0 on purpose: the /config PVC is seeded from the Pi's backup at cutover,
-# then scaled to 1. Bump to 1 in git once the migration is done.
+# /config was seeded from the Pi on 2026-12-02 (full copy incl. history DB).
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata: {name: home-assistant-config, namespace: home}
@@ -14,7 +13,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: {name: home-assistant, namespace: home}
 spec:
-  replicas: 0
+  replicas: 1
   strategy: {type: Recreate}
   selector: {matchLabels: {app: home-assistant}}
   template:
