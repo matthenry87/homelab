@@ -1,0 +1,101 @@
+# Working in this repo
+
+For coding agents, and for humans doing the same work. `README.md` has the
+layout; this file is the conventions and the things that are easy to get wrong.
+
+## The cluster is GitOps. Do not change it directly.
+
+Every Argo CD application here runs with:
+
+```yaml
+syncPolicy: {automated: {prune: true, selfHeal: true}}
+```
+
+`selfHeal` reverts a `kubectl apply`, `edit` or `scale` against a managed object
+within minutes, and `prune` deletes anything you create outside git. A fix that
+is not committed is not a fix. Change the manifest, merge it, let Argo sync.
+
+Commands that are fine because they do not change desired state:
+
+```sh
+kubectl logs / exec / describe / get
+kubectl -n <ns> rollout restart deploy/<name>   # restarts pods, no spec change
+```
+
+Context is `admin@home`; the one node is `talos-m920q` at `192.168.50.10`.
+
+## This repo is public
+
+Nothing secret goes in a commit. LAN addresses and MACs are already here and
+that is accepted; **credentials, tokens, private keys and `talosconfig` are
+not.** Personal identifiers are also worth keeping out — an email address in
+`terraform.tfvars` tells a reader exactly which accounts to phish to reach the
+cluster, so identities belong in a GitHub Actions secret passed as `TF_VAR_*`.
+
+Never read, print or paste the contents of:
+
+```
+talos/secrets.yaml   talos/talosconfig   talos/controlplane.yaml
+```
+
+They hold cluster private keys, they are gitignored, and nothing you need to do
+requires their contents. Real secrets go through Sealed Secrets — encrypt with
+`kubeseal` (0.31.0, at `~/.local/bin`) and commit the sealed output, which is
+safe to publish by design.
+
+## Pin versions, and pin them behind
+
+Every image and chart gets an exact version — never `latest`, never a floating
+major. **Choose something at least two weeks old**; a homelab is not the place
+to find a day-one regression. If upstream only ships a floating tag, pin the
+digest instead, with a comment saying which version it is
+(`apps/wyze-bridge/` does this and explains why).
+
+## Publishing something to the internet
+
+One entry in `public_apps` in `terraform/cloudflare/terraform.tfvars` creates
+the DNS record, the tunnel ingress rule and the Cloudflare Access gate
+together. Read `terraform/cloudflare/README.md` first — especially:
+
+- **A tunnel authenticates nothing.** Access is what adds a login, and
+  `access` defaults to `true` so opting out is the thing you have to justify.
+- **Point at the app's authenticated port.** Several apps serve the same UI on
+  two ports with different auth; publishing the wrong one puts the app on the
+  internet wide open. Verify with a request that *should* need a login and
+  check you get `401`, not `200`.
+- The Cloudflare token is never on disk. CI applies on merge to `main`; plans
+  are posted to the PR.
+
+## Merging
+
+The `main` ruleset requires a pull request, allows squash merges only, and
+blocks force pushes and branch deletion. Push a branch and open a PR.
+
+## Gotchas that have already cost hours
+
+| Thing | Trap |
+| --- | --- |
+| This shell is **zsh** | Unquoted `$VAR` does **not** word-split. Building a `kubectl` arg list in a variable collapses it into one argument. Use arrays. |
+| Talos 1.14 config | Multi-document (`KubeNodeConfig`, `HostnameConfig`, …). Old v1alpha1 `machine.*` patches clash with it. |
+| hostNetwork VPN pods | Tailscale put a `100.64/10` address on the host and kubelet re-registered the node with it. Pinned by `nodeIP.validSubnets` in `talos/patches/01-node.yaml` — watch for this with any future hostNetwork VPN. |
+| Frigate ports | `:5000` is the **unauthenticated** port (`role: admin`, no credential, for anything that can reach it); `:8971` is the authenticated one. Only 8971 may face the internet. |
+| Frigate detector | The bundled OpenVINO model is 300x300 and must be declared under `model:`, or the camera process dies with a buffer error that looks like a `/dev/shm` problem. Pin `detect: width/height` too. |
+| Home Assistant `http:` | Migrated once into `.storage/http`, after which the YAML block is **ignored**. Edit `.storage/http` → `data.stable.trusted_proxies` and restart. |
+| Frigate config | Lives in git; an initContainer copies it into the PVC on every start, so UI config edits are lost on restart. Git is the source of truth. |
+| S3 backend in CI | Never put `profile = …` in the backend block — CI has no local AWS profile. Credentials come from the environment. |
+| GitHub OIDC → AWS | Newer repos use **immutable subject claims**, so `sub` is `repo:<owner>@<ownerID>/<repo>@<repoID>:ref:…`, not `repo:owner/name:…`. A mismatch only ever says "Not authorized to perform sts:AssumeRoleWithWebIdentity". Check with `gh api repos/OWNER/REPO/actions/oidc/customization/sub`. |
+
+## Verifying your work
+
+Prefer evidence over assumption — most of the table above was written after
+something looked fine and wasn't:
+
+```sh
+kubectl -n argocd get applications.argoproj.io        # Synced / Healthy
+kubectl -n <ns> logs deploy/<app> --tail=50           # did it actually start
+terraform -chdir=terraform/cloudflare fmt -check && … validate
+terraform -chdir=terraform/cloudflare output access_unprotected
+```
+
+That last one lists every hostname reachable from the internet with only the
+app's own password in front of it. An unexpected name in it is a finding.
