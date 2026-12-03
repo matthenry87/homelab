@@ -19,10 +19,18 @@ public_apps = {
     # Home Assistant runs with hostNetwork, so there is no Service to target.
     service = "http://192.168.50.10:8123"
 
-    # No Access here, on purpose. An OTP gate in front of this hostname would
-    # break every non-browser client that depends on it: the companion app's
-    # login, webhooks, and any external service calling back into HA. HA's own
-    # login plus its ban/ratelimit settings are what guards this one.
+    # No Access here, and this one is load-bearing, not a preference. The
+    # Google Assistant smart-home Action (project homeassistant-lab-045c8,
+    # `google_assistant:` in configuration.yaml) has its fulfillment URL
+    # pointed at this tunnel, and Google's servers POST to it unattended:
+    #
+    #   POST /api/google_assistant HTTP/1.1" 200
+    #   user-agent: Google-Cloud-Functions/2.1  (via the cloudflared pods)
+    #
+    # A one-time-PIN gate would answer that POST with a login page instead of
+    # HA, and every voice command would stop working. Same for the companion
+    # app's login and any other webhook. HA's own auth plus its ip_ban /
+    # login_attempts_threshold settings are what guards this hostname.
     access = false
   }
 
