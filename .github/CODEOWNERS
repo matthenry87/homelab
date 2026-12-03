@@ -1,0 +1,23 @@
+# Code owners for this repository.
+#
+# Now that the repo is public, this file's real job is inbound pull requests:
+# GitHub automatically requests review from the owner on anything a fork
+# proposes, so a drive-by PR cannot sit unnoticed.
+#
+# It does NOT currently gate merges. The `main` ruleset has
+# require_code_owner_review = false, so this advises rather than enforces.
+# Turning that on would not protect the owner's own PRs either: GitHub never
+# lets you approve your own pull request, so "sole code owner" plus "required
+# code owner review" is a merge deadlock rather than a safeguard. See the
+# ruleset notes in the PR that added this file.
+
+# Everything, by default.
+*                     @matthenry87
+
+# Paths that change real-world access, cost money, or can take the cluster
+# down. Listed separately from `*` on purpose: if a second maintainer is ever
+# added with blanket ownership, these do not quietly transfer with it.
+/terraform/           @matthenry87
+/.github/workflows/   @matthenry87
+/argocd/              @matthenry87
+/talos/               @matthenry87
