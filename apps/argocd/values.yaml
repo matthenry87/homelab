@@ -1,0 +1,17 @@
+global:
+  domain: argocd.home
+configs:
+  params:
+    server.insecure: true   # plain HTTP on the LAN IP; front it with TLS later if exposed
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  replicas: 1
+server:
+  service:
+    type: LoadBalancer
+    annotations:
+      metallb.io/loadBalancerIPs: 192.168.50.221
+    servicePortHttp: 80

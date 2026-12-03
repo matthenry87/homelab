@@ -1,0 +1,12 @@
+# Exposes the UHD 630 as gpu.intel.com/i915 (shared by up to 2 pods, e.g. Frigate + HA/go2rtc).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: kube-system
+resources:
+  - https://github.com/intel/intel-device-plugins-for-kubernetes/deployments/gpu_plugin?ref=v0.37.1
+patches:
+  - target: {kind: DaemonSet, name: intel-gpu-plugin}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/args
+        value: ["-shared-dev-num=2"]
