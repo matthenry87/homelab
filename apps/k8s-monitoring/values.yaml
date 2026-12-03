@@ -1,0 +1,91 @@
+# Alloy configuration for the whole cluster. Consumed by argocd/apps/k8s-monitoring.yaml.
+#
+# Retention is 3 months, which is short enough that metric allow-lists are not worth their
+# cost: filtering at ingest is irreversible (you cannot recover a series you never stored)
+# while retention is not. So useDefaultAllowList is false everywhere it exists, and the
+# estimated ~6-12GB fits the 30Gi volume with room to spare.
+
+cluster:
+  name: home   # required: the chart calls fail() without it
+
+destinations:
+  # Short name on purpose: the Alloy component derived from it is
+  # prometheus.remote_write.vm.receiver, which the etcd scrape in extraConfig references.
+  vm:
+    type: prometheus
+    url: http://vmsingle.monitoring.svc.cluster.local:8428/api/v1/write
+
+collectors:
+  alloy-metrics:
+    # singleton => controller.type: deployment, replicas: 1.
+    # This is required, not tuning: the collector defaults to a DaemonSet, and every feature
+    # enabled below calls the chart's clusteringEnabled validation, which fails the render for
+    # a DaemonSet without clustering. `small` sets 100m/128Mi requests, 500m/512Mi limits.
+    presets: [singleton, small]
+    includeDestinations: [vm]   # guarantees the destination body exists on this collector
+    # Talos runs etcd as a machined service, so there is NO etcd pod in Kubernetes and the
+    # chart's etcd integration (which discovers pods) can never find it. A static target is
+    # the only route. Needs talos/patches/05-controlplane-metrics.yaml applied first.
+    extraConfig: |-
+      prometheus.scrape "etcd" {
+        targets = [{
+          __address__ = "192.168.50.10:2381",
+          instance    = "talos-m920q",
+        }]
+        job_name        = "integrations/etcd"
+        scheme          = "http"
+        scrape_interval = "60s"
+        forward_to      = [prometheus.remote_write.vm.receiver]
+      }
+
+clusterMetrics:
+  enabled: true
+  controlPlane: {enabled: true}
+  # Explicit: controlPlane.enabled would otherwise turn kube-proxy on, and its metrics stay on
+  # localhost because kube-proxy reads a config file rather than flags. See the Talos patch.
+  kubeProxy: {enabled: false}
+  kubeDNS: {enabled: true}   # CoreDNS, via endpointslice discovery on the kube-dns Service
+  # useDefaultAllowList exists only on these five. apiServer, kube-controller-manager,
+  # kube-scheduler and kubeDNS have no allow-list at all.
+  kubelet: {metricsTuning: {useDefaultAllowList: false}}
+  kubeletResource: {metricsTuning: {useDefaultAllowList: false}}
+  kubeletProbes: {enabled: true, metricsTuning: {useDefaultAllowList: false}}
+  cadvisor: {metricsTuning: {useDefaultAllowList: false}}
+  kube-state-metrics: {metricsTuning: {useDefaultAllowList: false}}
+
+hostMetrics:
+  enabled: true
+  linuxHosts:
+    enabled: true   # defaults to false inside the subchart - both switches are needed
+    metricsTuning:
+      useDefaultAllowList: false
+      dropMetricsForFilesystem: []   # the default drops ramfs + tmpfs
+
+# Scrapes anything annotated k8s.grafana.com/scrape: "true" - this is what picks up influxdb,
+# grafana, frigate, cloudflared, argocd, metallb, mosquitto and vmsingle itself.
+annotationAutodiscovery:
+  enabled: true
+
+integrations:
+  alloy:
+    instances:
+      - name: alloy
+        labelSelectors: {app.kubernetes.io/name: alloy}   # required by the chart
+        metrics: {tuning: {useDefaultAllowList: false}}
+
+telemetryServices:
+  kube-state-metrics:
+    deploy: true
+    resources: {requests: {cpu: 20m, memory: 96Mi}, limits: {memory: 192Mi}}
+  node-exporter:
+    deploy: true
+    resources: {requests: {cpu: 20m, memory: 48Mi}, limits: {memory: 96Mi}}
+
+alloy-operator:
+  # The post-install hook adds a finalizer to the operator Deployment and the matching cleanup
+  # is a pre-delete hook, which Argo CD does not map to any sync phase - leaving this enabled
+  # risks a namespace that will not delete. Also saves a hook Job on every sync.
+  waitForAlloyRemoval: {enabled: false}
+  resources: {requests: {cpu: 10m, memory: 64Mi}, limits: {memory: 128Mi}}
+
+selfReporting: {enabled: false}

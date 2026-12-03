@@ -11,6 +11,11 @@ spec:
   template:
     metadata:
       labels: {app: cloudflared}
+      # Pod-level, not Service-level: there is no Service, and with 2 replicas Service
+      # discovery would alternate between connectors and corrupt the counters.
+      annotations:
+        k8s.grafana.com/scrape: "true"
+        k8s.grafana.com/metrics.portName: metrics
     spec:
       securityContext: {runAsUser: 65532, runAsGroup: 65532, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
       containers:

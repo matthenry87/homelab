@@ -74,7 +74,13 @@ kind: Service
 metadata:
   name: frigate
   namespace: frigate
-  annotations: {metallb.io/loadBalancerIPs: 192.168.50.223}
+  annotations:
+    metallb.io/loadBalancerIPs: 192.168.50.223
+    # 0.18 serves Prometheus metrics unconditionally on the unauthenticated port, so no
+    # credentials and no config change are needed. Non-standard path.
+    k8s.grafana.com/scrape: "true"
+    k8s.grafana.com/metrics.portNumber: "5000"
+    k8s.grafana.com/metrics.path: /api/metrics
 spec:
   type: LoadBalancer
   selector: {app: frigate}

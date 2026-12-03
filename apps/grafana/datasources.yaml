@@ -1,0 +1,20 @@
+# Grafana datasource provisioning. Loaded as a ConfigMap via configMapGenerator in
+# kustomization.yaml, which appends a content hash to the name - so editing this file changes
+# the Deployment's volume reference and Argo rolls the pod. Without that, Grafana would never
+# re-read provisioning and the datasource would silently not appear.
+#
+# Only the VictoriaMetrics datasource is declared here. The InfluxDB datasource (uid
+# ffkzn9bzaqha8f) was restored from the add-on's grafana.db and lives only in the SQLite DB on
+# the PVC; existing Home Assistant dashboards reference it by that uid. Do NOT declare it here
+# - a provisioned datasource with the same uid would shadow it.
+apiVersion: 1
+datasources:
+  - name: VictoriaMetrics
+    type: prometheus
+    uid: victoriametrics
+    access: proxy
+    url: http://vmsingle.monitoring.svc.cluster.local:8428
+    isDefault: false
+    jsonData:
+      httpMethod: POST
+      timeInterval: 60s   # matches the scrape interval, so $__rate_interval is correct

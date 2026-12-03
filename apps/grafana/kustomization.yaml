@@ -2,3 +2,8 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: home
 resources: [grafana.yaml, sealed-grafana-admin.yaml]
+# Hash-suffixed (the default), so editing datasources.yaml changes the Deployment's volume
+# reference and the pod rolls. Grafana only reads provisioning at startup.
+configMapGenerator:
+  - name: grafana-datasources
+    files: [datasources.yaml]
