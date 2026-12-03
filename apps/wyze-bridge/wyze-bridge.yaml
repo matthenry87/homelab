@@ -1,0 +1,58 @@
+# docker-wyze-bridge: pulls the Wyze cams and republishes them (RTSP/WebRTC) via its
+# bundled go2rtc on :1984. HA's 6 "generic" cameras use http://<lb-ip>:1984/api/frame.jpeg?src=<name>.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: wyze-bridge-tokens, namespace: home}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: wyze-bridge, namespace: home}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: wyze-bridge}}
+  template:
+    metadata:
+      labels: {app: wyze-bridge}
+    spec:
+      containers:
+        - name: wyze-bridge
+          image: mrlt8/wyze-bridge:2.10.3
+          envFrom:
+            - secretRef: {name: wyze-bridge-auth}
+          env:
+            - {name: WB_IP, value: "192.168.50.224"}   # advertised in stream URLs
+            - {name: NET_MODE, value: ANY}
+            - {name: QUALITY, value: HD}
+            - {name: ENABLE_AUDIO, value: "True"}
+            - {name: MQTT_HOST, value: "mosquitto.home.svc.cluster.local:1883"}
+            - {name: WB_AUTH, value: "False"}          # LAN-only; no stream auth, as on the add-on
+            - {name: TZ, value: America/Denver}
+          ports:
+            - {containerPort: 1984, name: go2rtc}
+            - {containerPort: 8554, name: rtsp}
+            - {containerPort: 8888, name: hls}
+            - {containerPort: 5000, name: web}
+          resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {memory: 2Gi}}
+          readinessProbe: {httpGet: {path: /api/streams, port: 1984}, initialDelaySeconds: 30, periodSeconds: 20, failureThreshold: 10}
+          volumeMounts: [{name: tokens, mountPath: /tokens}]
+      volumes:
+        - {name: tokens, persistentVolumeClaim: {claimName: wyze-bridge-tokens}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wyze-bridge
+  namespace: home
+  annotations: {metallb.io/loadBalancerIPs: 192.168.50.224}
+spec:
+  type: LoadBalancer
+  selector: {app: wyze-bridge}
+  ports:
+    - {name: go2rtc, port: 1984, targetPort: 1984}
+    - {name: rtsp, port: 8554, targetPort: 8554}
+    - {name: hls, port: 8888, targetPort: 8888}
+    - {name: web, port: 5000, targetPort: 5000}

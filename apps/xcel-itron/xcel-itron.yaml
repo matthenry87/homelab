@@ -1,0 +1,35 @@
+# Bridges the Xcel iTron smart meter (192.168.50.79:8081) to MQTT.
+# Client cert/key were carried over from the add-on: the meter is paired to this
+# cert's LFDI (211ABB827048C686D592E3CE3A373048716971F5), so it must not be regenerated.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: xcel-itron, namespace: home}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: xcel-itron}}
+  template:
+    metadata:
+      labels: {app: xcel-itron}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: xcel-itron
+          image: ghcr.io/zaknye/xcel_itron2mqtt:v1.2.0
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          env:
+            - {name: METER_IP, value: "192.168.50.79"}
+            - {name: METER_PORT, value: "8081"}
+            - {name: MQTT_SERVER, value: "mosquitto.home.svc.cluster.local"}
+            - {name: MQTT_PORT, value: "1883"}
+            - {name: MQTT_USER, value: "xcel"}
+            - {name: LOGLEVEL, value: INFO}
+            - name: MQTT_PASSWORD
+              valueFrom: {secretKeyRef: {name: xcel-itron-certs, key: MQTT_PASSWORD}}
+          resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 256Mi}}
+          volumeMounts: [{name: certs, mountPath: /opt/xcel_itron2mqtt/certs, readOnly: true}]
+      volumes:
+        - name: certs
+          secret:
+            secretName: xcel-itron-certs
+            defaultMode: 0400
+            items: [{key: cert.pem, path: cert.pem}, {key: key.pem, path: key.pem}]
