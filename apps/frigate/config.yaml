@@ -12,6 +12,18 @@ detectors:
     type: openvino
     device: GPU          # UHD 630 via gpu.intel.com/i915
 
+# The bundled OpenVINO model must be declared explicitly: its input is 300x300,
+# while Frigate's default model geometry is larger, and the mismatch makes the
+# camera process fail with "buffer is too small for requested array".
+model:
+  model_type: ssd
+  width: 300
+  height: 300
+  input_tensor: nhwc
+  input_pixel_format: bgr
+  path: /openvino-model/ssdlite_mobilenet_v2.xml
+  labelmap_path: /openvino-model/coco_91cl_bkgr.txt
+
 ffmpeg:
   hwaccel_args: preset-vaapi   # VAAPI decode on the iGPU
 
