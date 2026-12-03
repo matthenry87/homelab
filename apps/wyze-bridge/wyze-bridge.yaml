@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: wyze-bridge
-          image: mrlt8/wyze-bridge:2.10.3
+          image: ghcr.io/idisposable/docker-wyze-bridge:3.10.9  # IDisposable fork, same as the add-on; serves go2rtc on :1984
           envFrom:
             - secretRef: {name: wyze-bridge-auth}
           env:
