@@ -1,0 +1,41 @@
+# Home Assistant Container. hostNetwork is required for mDNS/SSDP/DLNA/Cast/HomeKit discovery
+# (Samsung TVs, Google Cast, Rachio HomeKit bridge, AsusWRT/UPnP).
+#
+# replicas starts at 0 on purpose: the /config PVC is seeded from the Pi's backup at cutover,
+# then scaled to 1. Bump to 1 in git once the migration is done.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: home-assistant-config, namespace: home}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 15Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: home-assistant, namespace: home}
+spec:
+  replicas: 0
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: home-assistant}}
+  template:
+    metadata:
+      labels: {app: home-assistant}
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      securityContext: {fsGroup: 0}
+      containers:
+        - name: home-assistant
+          image: ghcr.io/home-assistant/home-assistant:2026.11.3
+          env:
+            - {name: TZ, value: America/Denver}
+          ports: [{containerPort: 8123, name: http, hostPort: 8123}]
+          resources: {requests: {cpu: 200m, memory: 512Mi}, limits: {memory: 4Gi}}
+          readinessProbe: {httpGet: {path: /manifest.json, port: 8123}, initialDelaySeconds: 60, periodSeconds: 20, failureThreshold: 10}
+          livenessProbe: {httpGet: {path: /manifest.json, port: 8123}, initialDelaySeconds: 180, periodSeconds: 30, failureThreshold: 5}
+          volumeMounts:
+            - {name: config, mountPath: /config}
+            - {name: run-dbus, mountPath: /run/dbus, readOnly: true}
+      volumes:
+        - {name: config, persistentVolumeClaim: {claimName: home-assistant-config}}
+        - {name: run-dbus, emptyDir: {}}   # placeholder; Bluetooth comes from ESPHome proxies

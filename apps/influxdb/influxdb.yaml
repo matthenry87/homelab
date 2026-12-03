@@ -1,0 +1,45 @@
+# InfluxDB 1.x, same database/user as the HA add-on so the existing HA config entry
+# only needs its host changed. Old data is restored into this PVC at cutover.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: influxdb-data, namespace: home}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 20Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: influxdb, namespace: home}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: influxdb}}
+  template:
+    metadata:
+      labels: {app: influxdb}
+    spec:
+      securityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: influxdb
+          image: influxdb:1.11.8-alpine
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          ports: [{containerPort: 8086, name: http}]
+          env:
+            - {name: INFLUXDB_DB, value: homeassistant}
+            - {name: INFLUXDB_HTTP_AUTH_ENABLED, value: "true"}
+            - {name: INFLUXDB_REPORTING_DISABLED, value: "true"}
+          envFrom:
+            - secretRef: {name: influxdb-auth}   # INFLUXDB_ADMIN_USER / _PASSWORD
+          resources: {requests: {cpu: 50m, memory: 256Mi}, limits: {memory: 2Gi}}
+          readinessProbe: {httpGet: {path: /ping, port: 8086}, initialDelaySeconds: 10, periodSeconds: 20}
+          livenessProbe: {httpGet: {path: /ping, port: 8086}, initialDelaySeconds: 30, periodSeconds: 30}
+          volumeMounts: [{name: data, mountPath: /var/lib/influxdb}]
+      volumes:
+        - {name: data, persistentVolumeClaim: {claimName: influxdb-data}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: influxdb, namespace: home}
+spec:
+  selector: {app: influxdb}
+  ports: [{name: http, port: 8086, targetPort: 8086}]

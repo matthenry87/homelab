@@ -1,0 +1,46 @@
+# Grafana with its own SQLite DB on a PVC. The add-on's grafana.db is restored into this
+# PVC at cutover, which brings over dashboards and the influxdb datasource (uid ffkzn9bzaqha8f).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: grafana-data, namespace: home}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 5Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: grafana, namespace: home}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: grafana}}
+  template:
+    metadata:
+      labels: {app: grafana}
+    spec:
+      securityContext: {runAsUser: 472, runAsGroup: 472, fsGroup: 472, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: grafana
+          image: grafana/grafana:12.4.15
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          ports: [{containerPort: 3000, name: http}]
+          env:
+            - {name: GF_SERVER_ROOT_URL, value: "http://192.168.50.222/"}
+            - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
+            - {name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false"}
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 1Gi}}
+          readinessProbe: {httpGet: {path: /api/health, port: 3000}, initialDelaySeconds: 15, periodSeconds: 20}
+          volumeMounts: [{name: data, mountPath: /var/lib/grafana}]
+      volumes:
+        - {name: data, persistentVolumeClaim: {claimName: grafana-data}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: home
+  annotations: {metallb.io/loadBalancerIPs: 192.168.50.222}
+spec:
+  type: LoadBalancer
+  selector: {app: grafana}
+  ports: [{name: http, port: 80, targetPort: 3000}]

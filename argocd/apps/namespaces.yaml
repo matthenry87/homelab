@@ -1,0 +1,12 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: namespaces
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "-6"}
+spec:
+  project: default
+  source: {repoURL: git@github.com:matthenry87/homelab.git, targetRevision: main, path: apps/namespaces}
+  destination: {server: https://kubernetes.default.svc}
+  syncPolicy:
+    automated: {prune: false, selfHeal: true}
