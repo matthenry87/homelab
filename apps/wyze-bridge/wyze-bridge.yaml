@@ -24,7 +24,10 @@ spec:
       dnsPolicy: ClusterFirstWithHostNet
       containers:
         - name: wyze-bridge
-          image: ghcr.io/idisposable/docker-wyze-bridge:3.10.9  # IDisposable fork, same as the add-on; serves go2rtc on :1984
+          # v4.5.0, pinned by digest: the 4.x line is published only as the floating
+          # "latest" tag (no numeric tag), and 3.10.x could not complete the Wyze
+          # TUTK/P2P handshake against current camera firmware (IOTC_ER_TIMEOUT).
+          image: ghcr.io/idisposable/docker-wyze-bridge@sha256:708903d2882c76966ecb29763a075372d89773aa6796d0aab70f04369cc6d521
           envFrom:
             - secretRef: {name: wyze-bridge-auth}
           env:
