@@ -73,8 +73,21 @@ variable "access_emails" {
 
     These are the only accounts that can reach a protected app from outside the
     LAN, so this list is the perimeter - keep it short.
+
+    DELIBERATELY NOT IN terraform.tfvars. This repo is public, and the list is a
+    naming of exactly which accounts to phish to reach the cluster. It is
+    supplied out of band:
+
+      CI     the TF_VAR_ACCESS_EMAILS repo secret, mapped to TF_VAR_access_emails
+      local  export TF_VAR_access_emails='["you@example.com"]'
+
+    There is no default on purpose: an apply with the value missing fails loudly
+    rather than quietly rewriting the policy to allow nobody.
   EOT
   type        = list(string)
+
+  # Keeps the addresses out of plan output, which CI posts to a public PR.
+  sensitive = true
 
   validation {
     condition     = length(var.access_emails) > 0

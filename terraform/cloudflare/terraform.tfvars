@@ -3,12 +3,11 @@ zone_name  = "matthenry87.com"
 zone_id    = "d5e331274d4b10b236df4febad009bdb"
 tunnel_id  = "db909c3c-f143-44f2-be8d-38c6e7825177"
 
-# Who can get a one-time PIN at the Cloudflare Access sign-in page. This list is
-# the perimeter for every app below with `access = true` - keep it short.
-access_emails = [
-  "matthenry87@gmail.com",
-  "mh12191@globalpayments.com",
-]
+# NOTE: `access_emails` is intentionally absent from this file. It is the list of
+# accounts that can get a one-time PIN at the Access sign-in page - i.e. exactly
+# who to phish to reach this cluster - and this repo is public. It comes from the
+# TF_VAR_ACCESS_EMAILS repo secret in CI, or TF_VAR_access_emails locally. See
+# variables.tf and README.md.
 
 # ---------------------------------------------------------------------------
 # Published apps. Add a subdomain = add an entry here, then `terraform apply`.
