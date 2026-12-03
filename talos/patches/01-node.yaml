@@ -1,0 +1,7 @@
+# Single node: no control-plane taint (workloads can schedule here) and no
+# exclude-from-external-load-balancers label (MetalLB can announce from this node).
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+nodeIP: {}
+labels:
+  node-role.kubernetes.io/control-plane: ""

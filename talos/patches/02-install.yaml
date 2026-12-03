@@ -1,0 +1,10 @@
+# Install to the NVMe using the Image Factory installer (i915 + intel-ucode + mei).
+# User volumes under /var/mnt are visible to kubelet by default in Talos 1.14 (no extraMounts needed).
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+installer:
+  image: factory.talos.dev/metal-installer/039535a70c3bd1667c355eca78571267704e55c8a24785033d183b8f26e39d82:v1.14.6
+provisioning:
+  diskSelector:
+    match: disk.dev_path == "/dev/nvme0n1"
+  wipe: true

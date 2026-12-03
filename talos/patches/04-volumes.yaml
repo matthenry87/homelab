@@ -1,0 +1,21 @@
+# Cap Talos' EPHEMERAL (/var: images, logs, etcd) at 60GiB; the rest of the NVMe becomes /var/mnt/local for PVCs.
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+provisioning:
+  diskSelector:
+    match: system_disk
+  minSize: 40GiB
+  maxSize: 60GiB
+  grow: false
+---
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: local
+provisioning:
+  diskSelector:
+    match: system_disk
+  minSize: 100GiB
+  grow: true
+filesystem:
+  type: xfs

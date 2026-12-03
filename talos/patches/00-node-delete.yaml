@@ -1,0 +1,5 @@
+# Drop the generated KubeNodeConfig (it carries the control-plane NoSchedule taint and the
+# exclude-from-external-load-balancers label); 01-node.yaml re-adds a clean one.
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+$patch: delete
