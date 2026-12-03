@@ -1,12 +1,14 @@
 # LAN IPs for LoadBalancer services. Keep this range out of the router's DHCP handouts / reservations.
-# .220 mosquitto, .221 argocd, .222 grafana, .223 frigate, .224 wyze-bridge
+# .220 mosquitto, .221 argocd, .222 grafana, .223 frigate
+# NOTE: the router still hands out DHCP leases in this range (a Wyze cam holds .228).
+# Set the ASUS DHCP pool to end at .199 before widening this.
 apiVersion: metallb.io/v1beta1
 kind: IPAddressPool
 metadata:
   name: lan
   namespace: metallb-system
 spec:
-  addresses: [192.168.50.220-192.168.50.229]
+  addresses: [192.168.50.220-192.168.50.227]   # .228 is a Wyze cam (DHCP); keep the pool clear of it
 ---
 apiVersion: metallb.io/v1beta1
 kind: L2Advertisement
