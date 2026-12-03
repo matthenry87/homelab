@@ -28,6 +28,16 @@ and no repeat of the CNAME that silently kept pointing at the old tunnel.
 
 ## Running it
 
+Normally you don't - GitHub Actions does. Edit `terraform.tfvars` (the github.com
+web editor works fine from a phone), open a PR, and `.github/workflows/terraform.yml`
+posts the plan as a PR comment. Merging to `main` applies it. Pushing straight to
+`main` also applies, just without a plan to read first.
+
+CI authenticates to AWS with OIDC (roles in `../aws-ci/`, no stored keys) and to
+Cloudflare with the `CLOUDFLARE_API_TOKEN` repo secret.
+
+Locally:
+
 ```sh
 export AWS_PROFILE=sounds-of-craig          # state bucket
 export CLOUDFLARE_API_TOKEN=...             # see below

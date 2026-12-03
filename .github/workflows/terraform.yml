@@ -1,0 +1,153 @@
+name: Terraform
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "terraform/cloudflare/**"
+      - ".github/workflows/terraform.yml"
+  push:
+    branches: [main]
+    paths:
+      - "terraform/cloudflare/**"
+      - ".github/workflows/terraform.yml"
+  workflow_dispatch:
+
+env:
+  AWS_REGION: us-east-1
+  TF_IN_AUTOMATION: "true"
+  TF_VERSION: "1.15.8"
+
+jobs:
+  # Advisory: lint + diff, posted back to the PR so a change can be reviewed from
+  # a phone. `-lock=false` so a plan can never hold the state lock against an apply.
+  #
+  # AWS access is OIDC and read-only here: this role cannot write the state object,
+  # so a plan on a PR provably cannot mutate state. The Cloudflare token is shared
+  # with the apply job, though - Cloudflare has no OIDC, and its API has no
+  # read-only tunnel scope worth splitting out for a homelab.
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+    defaults:
+      run:
+        working-directory: terraform/cloudflare
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_TERRAFORM_PLAN_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Terraform fmt
+        run: terraform fmt -check -recursive -diff
+
+      - run: terraform init -input=false
+
+      - name: Terraform validate
+        run: terraform validate -no-color
+
+      - name: Terraform plan
+        id: plan
+        run: |
+          set +e
+          terraform plan -no-color -lock=false -input=false | tee plan.txt
+          echo "exitcode=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Plan to job summary
+        if: always() && hashFiles('terraform/cloudflare/plan.txt') != ''
+        run: |
+          {
+            echo '### Terraform plan'
+            echo '```'
+            tail -c 60000 plan.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment plan on PR
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('fs');
+            let body = fs.readFileSync('terraform/cloudflare/plan.txt', 'utf8');
+            const marker = '<!-- terraform-plan -->';
+            if (body.length > 60000) body = body.slice(0, 60000) + '\n... (truncated)';
+            const comment = `${marker}\n### Terraform plan\n<details><summary>Show plan</summary>\n\n\`\`\`\n${body}\n\`\`\`\n</details>`;
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find((c) => c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner, repo: context.repo.repo,
+                comment_id: existing.id, body: comment,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: context.issue.number, body: comment,
+              });
+            }
+
+      - name: Fail if plan errored
+        if: steps.plan.outputs.exitcode == '1'
+        run: exit 1
+
+  # Applies on every push to main that touches terraform/cloudflare/. Merging is
+  # the approval step - the PR's plan comment is the review. Runs its own fresh
+  # plan+apply rather than replaying the PR's plan, so it acts on current state.
+  #
+  # Pushing straight to main (no PR) still applies - there is just no plan to read
+  # first. That is the deliberate escape hatch for a one-line fix from a phone.
+  apply:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    concurrency:
+      group: terraform-main
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: terraform/cloudflare
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_TERRAFORM_APPLY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - run: terraform init -input=false
+
+      - name: Terraform apply
+        run: terraform apply -auto-approve -no-color -input=false | tee apply.txt
+
+      - name: Apply to job summary
+        if: always() && hashFiles('terraform/cloudflare/apply.txt') != ''
+        run: |
+          {
+            echo '### Terraform apply'
+            echo '```'
+            tail -c 60000 apply.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

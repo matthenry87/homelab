@@ -8,4 +8,6 @@ Runs Home Assistant, Frigate and supporting services, managed by Argo CD.
 - `argocd/`: Argo CD bootstrap (app-of-apps).
 - `apps/`: one folder per app.
 - `terraform/cloudflare/`: DNS and the cloudflared tunnel's public hostnames.
-  Publishing an app = one entry in `terraform.tfvars`. State is in S3, not here.
+  Publishing an app = one entry in `terraform.tfvars`, merged to `main`. Plan runs
+  on the PR, apply runs on merge. State is in S3, not here.
+- `terraform/aws-ci/`: the OIDC roles those workflows assume. Applied from a laptop.
