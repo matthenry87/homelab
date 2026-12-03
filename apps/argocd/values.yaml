@@ -7,9 +7,30 @@ dex:
   enabled: false
 notifications:
   enabled: false
+
+# Metrics. Each component already serves Prometheus metrics on a container port named
+# `metrics`; the chart's `metrics.enabled` only adds a Service, which annotation autodiscovery
+# does not need. So annotate the pods instead - and set portNumber explicitly, because
+# argocd-server declares both 8080 (API) and 8083 (metrics).
+controller:
+  metrics:
+    enabled: false
+  podAnnotations:
+    k8s.grafana.com/scrape: "true"
+    k8s.grafana.com/metrics.portNumber: "8082"
 applicationSet:
   replicas: 1
+  podAnnotations:
+    k8s.grafana.com/scrape: "true"
+    k8s.grafana.com/metrics.portNumber: "8080"
+repoServer:
+  podAnnotations:
+    k8s.grafana.com/scrape: "true"
+    k8s.grafana.com/metrics.portNumber: "8084"
 server:
+  podAnnotations:
+    k8s.grafana.com/scrape: "true"
+    k8s.grafana.com/metrics.portNumber: "8083"
   service:
     type: LoadBalancer
     annotations:

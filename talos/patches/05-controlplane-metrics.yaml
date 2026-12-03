@@ -1,0 +1,41 @@
+# Make the control plane scrapeable by Alloy.
+#
+# kube-controller-manager and kube-scheduler bind to 127.0.0.1 by default, so nothing in the
+# pod network can reach :10257/:10259. Both are flag-configured, so extraArgs is effective.
+# These use the Talos 1.14 typed documents rather than the v1alpha1 .cluster.controllerManager
+# / .cluster.scheduler sections, which 1.14 deprecates: gen.sh ends in
+# `talosctl validate --strict`, so a deprecation warning there is a build failure.
+#
+# Both still serve HTTPS and authenticate via --authentication-kubeconfig, so widening the
+# bind address does not make them anonymous - they return 401 without a ServiceAccount token.
+#
+# kube-proxy is deliberately NOT here. Talos' KubeProxyConfig reference says of extraArgs:
+# "kube-proxy is configured with a configuration file, so most flags have no effect", and the
+# live pod confirms --config=/var/lib/kube-proxy/config.conf. On a single node its metrics are
+# worth almost nothing, so clusterMetrics.kubeProxy.enabled is set to false instead.
+apiVersion: v1alpha1
+kind: KubeControllerManagerConfig
+extraArgs:
+  bind-address: 0.0.0.0
+---
+apiVersion: v1alpha1
+kind: KubeSchedulerConfig
+extraArgs:
+  bind-address: 0.0.0.0
+---
+# etcd is not deprecated and has no typed document yet, so this stays a v1alpha1
+# strategic-merge patch - the form Talos' own etcd-metrics guide documents.
+#
+# Talos 1.14 moved etcd's HTTP-only endpoints to a dedicated listener on :2383 that requires
+# client mTLS. Customising listen-metrics-urls keeps /metrics on plain HTTP :2381 instead
+# ("if --listen-metrics-urls was customized, the metrics do not move"), which means full etcd
+# metrics with no client certificates and no private key material inside the cluster.
+#
+# WARNING: :2381 is UNAUTHENTICATED (metrics and /health only - no etcd data, no write path).
+# 127.0.0.1 is kept so /health and the JSON gateway stay on loopback as well. Bound to the LAN
+# IP rather than 0.0.0.0 because this node also carries a Tailscale 100.64/10 address, and
+# 0.0.0.0 would publish these metrics across the tailnet.
+cluster:
+  etcd:
+    extraArgs:
+      listen-metrics-urls: "http://127.0.0.1:2381,http://192.168.50.10:2381"

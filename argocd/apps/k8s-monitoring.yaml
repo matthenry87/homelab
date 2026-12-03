@@ -1,0 +1,32 @@
+# Grafana Alloy, configured by the k8s-monitoring chart, scraping the cluster and the apps and
+# writing to VictoriaMetrics. Values live in git (apps/k8s-monitoring/values.yaml) because they
+# are long - same multi-source pattern as the argocd app.
+#
+# sync-wave 1 so Alloy starts after victoria-metrics (wave 0) is Healthy. Alloy would buffer in
+# its WAL and retry anyway, but it keeps the first sync clean.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: k8s-monitoring
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "1"}
+spec:
+  project: default
+  sources:
+    - repoURL: https://grafana.github.io/helm-charts
+      chart: k8s-monitoring
+      targetRevision: 4.6.1
+      helm:
+        releaseName: k8smon
+        valueFiles: [$values/apps/k8s-monitoring/values.yaml]
+    - repoURL: git@github.com:matthenry87/homelab.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    # ServerSideApply for the alloy-operator CRD; SkipDryRunOnMissingResource because the first
+    # sync would otherwise dry-run the Alloy CR against a CRD created in that same sync.
+    syncOptions: [ServerSideApply=true, SkipDryRunOnMissingResource=true]

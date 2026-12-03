@@ -38,16 +38,24 @@ spec:
             - secretRef: {name: grafana-admin}
           resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 1Gi}}
           readinessProbe: {httpGet: {path: /api/health, port: 3000}, initialDelaySeconds: 15, periodSeconds: 20}
-          volumeMounts: [{name: data, mountPath: /var/lib/grafana}]
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/grafana}
+            # Masks the image's sample datasource file, which is fine.
+            - {name: datasources, mountPath: /etc/grafana/provisioning/datasources}
       volumes:
         - {name: data, persistentVolumeClaim: {claimName: grafana-data}}
+        - {name: datasources, configMap: {name: grafana-datasources}}
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: grafana
   namespace: home
-  annotations: {metallb.io/loadBalancerIPs: 192.168.50.222}
+  annotations:
+    metallb.io/loadBalancerIPs: 192.168.50.222
+    # Single replica, so Service-level discovery is safe here. Note the port is 80, not 3000.
+    k8s.grafana.com/scrape: "true"
+    k8s.grafana.com/metrics.portNumber: "80"
 spec:
   type: LoadBalancer
   selector: {app: grafana}

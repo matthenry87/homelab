@@ -10,6 +10,25 @@ spec:
     repoURL: https://metallb.github.io/metallb
     chart: metallb
     targetRevision: 0.16.2
+    helm:
+      valuesObject:
+        # Metrics are on 9120 and always HTTPS (not 7472, as older docs say). Annotating the
+        # pods uses Alloy's HTTPS autodiscovery path, which already sends a ServiceAccount
+        # bearer token and skips cert verification - so this avoids the chart's prometheus.*
+        # tree, which would emit ServiceMonitor/PodMonitor CRs that need Prometheus Operator
+        # CRDs we do not have. The endpoint delegates authz, so if the scrape comes back 403,
+        # the fix is an additive ClusterRole granting the Alloy SA
+        # nonResourceURLs: ["/metrics"], verbs: ["get"].
+        controller:
+          podAnnotations:
+            k8s.grafana.com/scrape: "true"
+            k8s.grafana.com/metrics.scheme: https
+            k8s.grafana.com/metrics.portNumber: "9120"
+        speaker:
+          podAnnotations:
+            k8s.grafana.com/scrape: "true"
+            k8s.grafana.com/metrics.scheme: https
+            k8s.grafana.com/metrics.portNumber: "9120"
   destination: {server: https://kubernetes.default.svc, namespace: metallb-system}
   syncPolicy:
     automated: {prune: true, selfHeal: true}

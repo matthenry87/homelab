@@ -12,3 +12,13 @@ metadata:
   name: frigate
   labels:
     pod-security.kubernetes.io/enforce: privileged
+---
+# node-exporter runs with hostNetwork + hostPID and hostPath mounts. Owned here rather than
+# with CreateNamespace=true, because two Applications (victoria-metrics, k8s-monitoring)
+# deploy into this namespace and would fight over the object.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
