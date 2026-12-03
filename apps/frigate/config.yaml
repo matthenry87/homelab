@@ -1,0 +1,55 @@
+# Frigate config. Secrets come from env (sealed secret frigate-secrets).
+mqtt:
+  enabled: true
+  host: mosquitto.home.svc.cluster.local
+  port: 1883
+  user: frigate
+  password: "{FRIGATE_MQTT_PASSWORD}"
+  topic_prefix: frigate
+
+detectors:
+  ov:
+    type: openvino
+    device: GPU          # UHD 630 via gpu.intel.com/i915
+
+ffmpeg:
+  hwaccel_args: preset-vaapi   # VAAPI decode on the iGPU
+
+# Restream through go2rtc so the camera is opened once and shared by
+# detect + record + live view (E1 Pro allows few concurrent RTSP clients).
+go2rtc:
+  streams:
+    kitchen:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.50.160:554/h264Preview_01_main"
+    kitchen_sub:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.50.160:554/h264Preview_01_sub"
+
+cameras:
+  kitchen:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/kitchen
+          input_args: preset-rtsp-restream
+          roles: [record]
+        - path: rtsp://127.0.0.1:8554/kitchen_sub
+          input_args: preset-rtsp-restream
+          roles: [detect]
+    detect:
+      enabled: true
+      fps: 5
+    objects:
+      track: [person, cat, dog]
+    record:
+      enabled: true
+      retain:
+        days: 3           # continuous
+        mode: motion
+      alerts:
+        retain: {days: 14}
+      detections:
+        retain: {days: 14}
+    snapshots:
+      enabled: true
+      retain:
+        default: 14
