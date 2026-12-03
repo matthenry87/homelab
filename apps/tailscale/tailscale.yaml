@@ -1,0 +1,43 @@
+# Subnet router: advertises the whole LAN over the tailnet, replacing the add-on
+# (which only put the Pi itself on the tailnet).
+# After it joins, in the Tailscale admin console: approve the 192.168.50.0/24 route
+# AND disable key expiry for this machine, or it drops off the tailnet in 180 days.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: tailscale-state, namespace: home}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: tailscale, namespace: home}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: tailscale}}
+  template:
+    metadata:
+      labels: {app: tailscale}
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: tailscale
+          image: tailscale/tailscale:v1.90.9
+          env:
+            - {name: TS_STATE_DIR, value: /var/lib/tailscale}
+            - {name: TS_ROUTES, value: "192.168.50.0/24"}
+            - {name: TS_EXTRA_ARGS, value: "--hostname=talos-m920q --accept-dns=false"}
+            - {name: TS_USERSPACE, value: "false"}
+            - name: TS_AUTHKEY
+              valueFrom: {secretKeyRef: {name: tailscale-auth, key: TS_AUTHKEY}}
+          securityContext:
+            capabilities: {add: [NET_ADMIN, NET_RAW]}
+          resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 256Mi}}
+          volumeMounts:
+            - {name: state, mountPath: /var/lib/tailscale}
+            - {name: tun, mountPath: /dev/net/tun}
+      volumes:
+        - {name: state, persistentVolumeClaim: {claimName: tailscale-state}}
+        - {name: tun, hostPath: {path: /dev/net/tun, type: CharDevice}}

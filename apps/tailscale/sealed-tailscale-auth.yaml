@@ -1,0 +1,15 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  creationTimestamp: null
+  name: tailscale-auth
+  namespace: home
+spec:
+  encryptedData:
+    TS_AUTHKEY: AgBQ3U2Ff2sCVT7VkYDq5KUhZToT2sfUVWfj17cLXv8x1OQNSO+MUChfrY8FkwxL+zZufJQe+pj6ceHpfUYHWu7+hiVVgGol71QcfmTX33WrKuoqYhw6eFKLZaXX9PBHsOGiKoy+L1x0CN/w5itQY5RyZCzAXoAcQJBcqLpoy8eAC2x5nRykW9/adHX4Prw/8hqmwrYmwbcmIZ/OyjlbppD+2L00UHqD5BAEzbk4we8jPa5M5vw6E42YcGiYzpjKcAUuDJ6jb0nKJ2wQCdb3FADMMrmleEjjA5FWzKSekuJ2va6cu+OisI6qvd7xU3t8HaUcwCHivqzCmTRFhYKMtfxqru99Swugfo6EnaIl3+AKKqEjYRiOMwa6cNx3qpTLx2haNvD4E/EjhA9natw99IyR2ecjdSRD/pNOCZetOKp1iX2T5Mlvw15tiBOKLzyOWzgzW5yUsx7cABsKn1lv+9pzlQbgiKYZB4dyyccP820ZZTEA7ciEai2PKnHA0dLA4e/mFiWd13SXBGqV5dTz3JJQ2NkWbculDk2sW/gFzHcHOVbDyUuH2TuLoN811N/zg0ylwfSKSpFKQboE34HsM72q3EKSzFbkiBf7SMaQ5t0/PGa778RFkTaINRe2V+Ys0PBw6l1PbbpfU8VHRIgNFfPIG8/JhIhoFAN9zNP14FxxZS/CL9k8fDah9wMaG29V19Qk1mw49huezEph4F0PaQHOrlY7/QF7V1TMz+c5BtbenfnhF9b2CJMqbFl2OmnVC6+3b69PPzuBAfpS+FbG
+  template:
+    metadata:
+      creationTimestamp: null
+      name: tailscale-auth
+      namespace: home
