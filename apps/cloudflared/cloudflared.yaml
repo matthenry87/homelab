@@ -1,0 +1,26 @@
+# Remotely-managed tunnel: ingress rules (ha.matthenry87.com, ha-mobile.matthenry87.com)
+# live in the Cloudflare Zero Trust dashboard and point at http://192.168.50.10:8123
+# (Home Assistant runs with hostNetwork on the node).
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: cloudflared, namespace: home}
+spec:
+  replicas: 2            # two connectors so a restart never drops the tunnel
+  selector: {matchLabels: {app: cloudflared}}
+  template:
+    metadata:
+      labels: {app: cloudflared}
+    spec:
+      securityContext: {runAsUser: 65532, runAsGroup: 65532, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: cloudflared
+          image: cloudflare/cloudflared:2026.11.1
+          args: [tunnel, --no-autoupdate, --metrics, 0.0.0.0:2000, run]
+          env:
+            - name: TUNNEL_TOKEN
+              valueFrom: {secretKeyRef: {name: cloudflared-token, key: token}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          ports: [{containerPort: 2000, name: metrics}]
+          resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 256Mi}}
+          livenessProbe: {httpGet: {path: /ready, port: 2000}, initialDelaySeconds: 15, periodSeconds: 30}
+          readinessProbe: {httpGet: {path: /ready, port: 2000}, initialDelaySeconds: 5, periodSeconds: 15}
