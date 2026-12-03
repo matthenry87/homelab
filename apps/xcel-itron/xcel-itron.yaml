@@ -14,7 +14,7 @@ spec:
       securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
       containers:
         - name: xcel-itron
-          image: ghcr.io/zaknye/xcel_itron2mqtt:v1.2.0
+          image: ghcr.io/zaknye/xcel_itron2mqtt:1.2.0
           securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
           env:
             - {name: METER_IP, value: "192.168.50.79"}
@@ -32,4 +32,4 @@ spec:
           secret:
             secretName: xcel-itron-certs
             defaultMode: 0400
-            items: [{key: cert.pem, path: cert.pem}, {key: key.pem, path: key.pem}]
+            items: [{key: cert.pem, path: .cert.pem}, {key: key.pem, path: .key.pem}]   # upstream expects dot-prefixed names
