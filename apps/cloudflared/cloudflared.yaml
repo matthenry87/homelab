@@ -1,6 +1,7 @@
-# Remotely-managed tunnel: ingress rules (ha.matthenry87.com, ha-mobile.matthenry87.com)
-# live in the Cloudflare Zero Trust dashboard and point at http://192.168.50.10:8123
-# (Home Assistant runs with hostNetwork on the node).
+# Remotely-managed tunnel. The ingress rules (which hostname goes to which
+# service) are NOT in the dashboard any more - Terraform owns them, see
+# terraform/cloudflare/terraform.tfvars. Editing public hostnames in the
+# Zero Trust dashboard will be reverted by the next `terraform apply`.
 apiVersion: apps/v1
 kind: Deployment
 metadata: {name: cloudflared, namespace: home}

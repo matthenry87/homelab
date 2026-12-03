@@ -3,3 +3,9 @@ talosconfig
 kubeconfig
 controlplane.yaml
 worker.yaml
+
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
