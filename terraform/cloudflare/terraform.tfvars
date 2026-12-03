@@ -3,6 +3,13 @@ zone_name  = "matthenry87.com"
 zone_id    = "d5e331274d4b10b236df4febad009bdb"
 tunnel_id  = "db909c3c-f143-44f2-be8d-38c6e7825177"
 
+# Who can get a one-time PIN at the Cloudflare Access sign-in page. This list is
+# the perimeter for every app below with `access = true` - keep it short.
+access_emails = [
+  "matthenry87@gmail.com",
+  "mh12191@globalpayments.com",
+]
+
 # ---------------------------------------------------------------------------
 # Published apps. Add a subdomain = add an entry here, then `terraform apply`.
 # Terraform creates the proxied CNAME *and* the tunnel ingress rule together.
@@ -11,16 +18,26 @@ public_apps = {
   "ha" = {
     # Home Assistant runs with hostNetwork, so there is no Service to target.
     service = "http://192.168.50.10:8123"
+
+    # No Access here, on purpose. An OTP gate in front of this hostname would
+    # break every non-browser client that depends on it: the companion app's
+    # login, webhooks, and any external service calling back into HA. HA's own
+    # login plus its ban/ratelimit settings are what guards this one.
+    access = false
   }
 
   "ha-mobile" = {
     service = "http://192.168.50.10:8123"
+
+    # Same reasoning, and more so - this hostname exists FOR the companion app,
+    # which cannot complete a browser sign-in flow.
+    access = false
   }
 
-  # Everything below is reachable from the public internet, with only the app's
-  # own login in front of it. Cloudflare Access would be the second factor, but
-  # the `homelab` API token has no Access scope, so adding it means re-scoping
-  # the token first. Until then: these three apps' passwords ARE the perimeter.
+  # Everything below gets Cloudflare Access (email OTP) by default, so the
+  # edge demands a PIN before the request is proxied into the cluster. That is
+  # `access = optional(bool, true)` in variables.tf - opting out is the thing
+  # you have to write down, not opting in.
 
   "argocd" = {
     # argocd-server runs with `server.insecure: true` (argocd-cmd-params-cm), so
