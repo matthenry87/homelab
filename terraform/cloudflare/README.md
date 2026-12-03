@@ -44,6 +44,52 @@ kubectl -n <ns> exec deploy/<app> -- curl -sk -o /dev/null -w '%{http_code}\n' \
 
 A `200` where you expected `401` means that port is not the one to publish.
 
+## Cloudflare Access (the login in front of the login)
+
+**A tunnel authenticates nothing.** It publishes a hostname to the whole
+internet and only saves you a port forward. Measured from a machine with no
+cookies, before Access existed here:
+
+```
+$ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://ha.matthenry87.com/
+200
+```
+
+Straight through to Home Assistant — no `*.cloudflareaccess.com` redirect, no
+`cf-access-*` headers. The account-level Gmail/OTP sign-in you may be thinking
+of is how you log in to **dash.cloudflare.com**, and Tailscale's SSO is how you
+join the tailnet. Neither puts anything in front of a published app.
+
+`access.tf` fixes that: Cloudflare emails a one-time PIN to an address in
+`access_emails` and will not proxy the request into the cluster until it is
+entered. The app's own password still applies afterwards — this is a second
+factor, not a replacement.
+
+It defaults to **on** (`access = optional(bool, true)`), so a subdomain added in
+a hurry is protected without anyone remembering this file. Opting out is the
+thing you have to write down:
+
+```hcl
+"ha" = {
+  service = "http://192.168.50.10:8123"
+  access  = false   # the companion app can't complete a browser sign-in
+}
+```
+
+`terraform output access_unprotected` lists everything currently naked on the
+internet. An unexpected name in that list is a finding.
+
+Access gates **browsers**. The `argocd` CLI, a Grafana API token or a webhook
+cannot answer an OTP prompt and will receive the sign-in page instead of the
+app. Give those a [service
+token](https://developers.cloudflare.com/cloudflare-one/identity/service-tokens/)
+via a `service_token` selector in the policy's `include`, or point them at the
+LAN/Tailscale address, which never touches Cloudflare.
+
+The token needs **Account → Access: Apps and Policies → Edit** on top of the
+scopes below. One manual prerequisite Terraform does not cover: One-time PIN has
+to be an enabled login method under Zero Trust → Settings → Authentication.
+
 ## Running it
 
 Normally you don't - GitHub Actions does. Edit `terraform.tfvars` (the github.com
@@ -84,6 +130,8 @@ export CLOUDFLARE_API_TOKEN=$(security find-generic-password -a "$USER" -s cloud
   Email Routing's MX/SPF/DKIM)
 - the tunnel's public hostname / ingress list (`tunnel.tf`) — **applying replaces
   the dashboard's list**, so the dashboard is now read-only for this tunnel
+- the Access applications and the reusable email-OTP policy behind them
+  (`access.tf`), one application per protected hostname
 
 ## What it deliberately does not own
 
