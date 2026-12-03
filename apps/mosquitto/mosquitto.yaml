@@ -30,7 +30,12 @@ spec:
   template:
     metadata:
       labels: {app: mosquitto}
-      annotations: {checksum/config: replaced-by-kustomize}
+      annotations:
+        checksum/config: replaced-by-kustomize
+        # Pod-level, not on the Service: the Service is a LoadBalancer for MQTT on 1883 and
+        # the metrics live on a different port in a sidecar.
+        k8s.grafana.com/scrape: "true"
+        k8s.grafana.com/metrics.portName: metrics
     spec:
       securityContext: {runAsUser: 1883, runAsGroup: 1883, fsGroup: 1883, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
       containers:
@@ -44,6 +49,24 @@ spec:
             - {name: config, mountPath: /mosquitto/config/mosquitto.conf, subPath: mosquitto.conf}
             - {name: auth, mountPath: /mosquitto/auth, readOnly: true}
             - {name: data, mountPath: /mosquitto/data}
+        # Mosquitto has no Prometheus endpoint - it only publishes broker stats to $SYS/#
+        # topics - so this sidecar subscribes to those and exposes them. It connects over
+        # localhost as its own `monitoring` user, so broker logs attribute it correctly and
+        # the credential can be revoked without touching Home Assistant or Frigate.
+        # mosquitto.conf sets no acl_file, so an authenticated user may read $SYS/#.
+        - name: mosquitto-exporter
+          # 0.8.0. Pinned by digest because upstream has been unmaintained since 2021: the
+          # tag could still be re-pushed, and there is no newer release to move to. It is a
+          # small $SYS subscriber, so the staleness is low-risk.
+          image: sapcc/mosquitto-exporter@sha256:241570341cd144c27ca0952255a2726a4964b7397bfed93a98707b32eb06858c
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          ports: [{containerPort: 9234, name: metrics}]
+          env:
+            - {name: BROKER_ENDPOINT, value: "tcp://localhost:1883"}
+            - {name: MQTT_USER, value: monitoring}
+            - {name: MQTT_PASS, valueFrom: {secretKeyRef: {name: mqtt-credentials, key: monitoring}}}
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}
+          readinessProbe: {httpGet: {path: /metrics, port: 9234}, initialDelaySeconds: 10, periodSeconds: 30}
       volumes:
         - {name: config, configMap: {name: mosquitto-config}}
         - {name: auth, secret: {secretName: mosquitto-auth, defaultMode: 0400}}
