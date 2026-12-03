@@ -26,6 +26,24 @@ and no repeat of the CNAME that silently kept pointing at the old tunnel.
 | hostNetwork (Home Assistant) | `http://192.168.50.10:<port>`                     |
 | HTTPS origin, self-signed  | add `origin_request = { no_tls_verify = true }`     |
 
+### Point at the app's authenticated port, not just any open one
+
+An app can serve the same UI on two ports with different auth. Frigate is the
+trap: `:5000` and `:8971` both render the full UI, but 5000 skips authentication
+by design — on 0.18.3, `/api/config` answers `200` on 5000 and `401` on 8971.
+Publishing 5000 would have put the cameras and recordings online with no login,
+so the tunnel targets `https://…:8971` (self-signed, `no_tls_verify`) and 5000
+stays on the LAN LoadBalancer for the Home Assistant integration.
+
+Before adding an entry, check what the port you chose actually requires:
+
+```sh
+kubectl -n <ns> exec deploy/<app> -- curl -sk -o /dev/null -w '%{http_code}\n' \
+  http://127.0.0.1:<port>/<an-endpoint-that-should-need-a-login>
+```
+
+A `200` where you expected `401` means that port is not the one to publish.
+
 ## Running it
 
 Normally you don't - GitHub Actions does. Edit `terraform.tfvars` (the github.com
