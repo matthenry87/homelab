@@ -38,6 +38,8 @@ cameras:
     detect:
       enabled: true
       fps: 5
+      width: 640          # E1 Pro sub stream; set explicitly so shm sizing never
+      height: 360         # depends on probing a camera that may be offline
     objects:
       track: [person, cat, dog]
     record:
