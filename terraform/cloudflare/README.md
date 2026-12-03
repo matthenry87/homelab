@@ -105,9 +105,17 @@ Locally:
 ```sh
 export AWS_PROFILE=sounds-of-craig          # state bucket
 export CLOUDFLARE_API_TOKEN=...             # see below
+export TF_VAR_access_emails='["you@example.com","you@work.example"]'
 terraform plan
 terraform apply
 ```
+
+`TF_VAR_access_emails` is deliberately not in `terraform.tfvars`: this repo is
+public and that list names exactly which accounts can authenticate to the
+cluster. It lives in the `TF_VAR_ACCESS_EMAILS` repo secret, and the variable is
+marked `sensitive` so the plan CI posts to a public PR shows `(sensitive value)`
+instead of the addresses. There is no default — a missing value fails the run
+rather than silently emptying the allow list.
 
 The `homelab` token needs, scoped to this account and the `matthenry87.com` zone:
 
