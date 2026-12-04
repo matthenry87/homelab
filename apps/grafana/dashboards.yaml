@@ -1,0 +1,23 @@
+# Dashboard provisioning. Grafana reads this at startup and then polls the dashboard
+# files every updateIntervalSeconds.
+#
+# allowUiUpdates: false makes Grafana reject dashboard saves from the UI for this
+# provider — the same bargain as the Frigate config: git is the source of truth, so a UI
+# edit would be lost on the next reload. Edit the generator, re-render the JSON, PR it.
+#
+# folderUid pins the folder so provisioning reuses the existing "Kubernetes" folder
+# instead of creating a second one with the same name.
+apiVersion: 1
+
+providers:
+  - name: homelab
+    orgId: 1
+    folder: Kubernetes
+    folderUid: k8s-folder
+    type: file
+    disableDeletion: false
+    allowUiUpdates: false
+    updateIntervalSeconds: 60
+    options:
+      path: /etc/grafana/dashboards
+      foldersFromFilesStructure: false

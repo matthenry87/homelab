@@ -4,6 +4,14 @@ namespace: home
 resources: [grafana.yaml, sealed-grafana-admin.yaml]
 # Hash-suffixed (the default), so editing datasources.yaml changes the Deployment's volume
 # reference and the pod rolls. Grafana only reads provisioning at startup.
+#
+# The dashboards ConfigMap is hash-suffixed too, which is belt and braces: the provider
+# polls the files every 60s, but a changed hash also rolls the pod so a dashboard edit
+# lands even if polling is ever disabled.
 configMapGenerator:
   - name: grafana-datasources
     files: [datasources.yaml]
+  - name: grafana-dashboard-provider
+    files: [dashboards.yaml]
+  - name: grafana-dashboards
+    files: [dashboards/talos-k8s-cluster.json]
