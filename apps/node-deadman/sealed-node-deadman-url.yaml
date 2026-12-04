@@ -1,0 +1,15 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  creationTimestamp: null
+  name: node-deadman-url
+  namespace: monitoring
+spec:
+  encryptedData:
+    url: AgCs6PhZ7RViOpNKPKPJCwEHv4F9G0rDQ3gwzjj/tf1rQRjU3iwpEZqOxviXi5NQ9o8AtgdKiNT3aMqQpA0OJznnjM8ZidetSd3Iyywf9R9Y54h62AsIY9vEdUvvubi1FvnbwDswunGV128I3RJEoys5p5xalL1yWd0FqWO76HuJrqpOgaojwCMScCtYG55RuO/NT1fYtrBCk2iexC6hA62un7ZWKLxizcsZCGar9x2N+lM9Y3lkxZ5H+hTQCyN0q7/i2RGf/aatuS4jH5Er3oDFfnLZSTM6MarKXcL6kI5b8I4GvfCSNncRD5uCXGzr3GiTu5nQ279VyYQdODKe2WM0ENq2cBrB3yy1lio7T0bXPbzBiiqLYcCoGZVTaS3y4Tb8lJMttHZfP7mBD3R+C07/VvLu402L7qqLdDr1CHKX1WlWTX1Gu0ffCfPIOijzr82k2agEQCOJSt7nKshcRGKlH/9O5d/YW8FouPpuj5tNqeemnrKE4GIuQrvEsHJ4cJyj52qWqyYx+eCidQThwY0KGT3BlkiKrkybeYOoGxlVjJeOwkqaIek47NT5kLk+ksv2BQkn7/3Y2vuW4zGrp/myeoKUctHZ+GIIPz1bJbw4yFfbauWUAsDTPhPrtuv9x/RVDYdXJ7ufVQ3I4w1AwKzzOWeJCXO/+NRUThjTzWSOM7bmILfccQcRbyrVubvded/tmUvYj7/yTrPn53grE/x0/o8TAYvvnca7R3zYble4qhdn8LWbZ3Rf7id02pFgTDEN9wC86dy2bw==
+  template:
+    metadata:
+      creationTimestamp: null
+      name: node-deadman-url
+      namespace: monitoring

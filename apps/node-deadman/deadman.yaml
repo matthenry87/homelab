@@ -1,0 +1,68 @@
+# Off-box dead-man switch for the node.
+#
+# WHY THIS AND NOT A GRAFANA ALERT: Grafana, VictoriaMetrics and Alloy all run ON
+# this node, so an alert evaluated there can only ever tell you the node came
+# BACK. It can never tell you it is gone, which is the case that actually costs
+# you something -- seven hard resets on 2026-12-03/04 all self-recovered in ~80s,
+# but the eighth may not. This CronJob pushes a heartbeat OUT, so silence is the
+# signal and the alerting lives somewhere that is still alive.
+#
+# TUNING: ping every 5 min, with the remote check set to period 5m / grace 10m.
+# A normal hard reset is back in ~80s and the next tick is at most 5 min away, so
+# the worst-case healthy gap is ~7 min -- comfortably inside 15 min, so ordinary
+# resets do NOT page. Only a genuine failure to return does. The reset itself is
+# already recorded permanently in /var/log/kernel.log, so nothing is lost by
+# letting it pass quietly.
+#
+# The ping body carries the NODE's uptime (/proc/uptime is not namespaced, so a
+# container sees the host's), which makes the remote event log double as a reset
+# history: uptime climbing is healthy, uptime dropping is a reset.
+#
+# The ping URL is a bearer secret and THIS REPO IS PUBLIC -- it must only ever
+# arrive here as a SealedSecret (see sealed-node-deadman-url.yaml), never inline.
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: node-deadman, namespace: monitoring}
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  # If the node was down over a tick, do not fire a backlog of pings on return --
+  # a late heartbeat is worthless and would only muddy the remote event log.
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # Retry briefly: a transient DNS or WAN blip must not read as "node dead".
+      backoffLimit: 2
+      activeDeadlineSeconds: 120
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: ping
+              image: curlimages/curl:8.11.1
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL]}
+                readOnlyRootFilesystem: true
+              env:
+                - name: PING_URL
+                  valueFrom: {secretKeyRef: {name: node-deadman-url, key: url}}
+              command: [sh, -c]
+              args:
+                - |
+                  set -u
+                  up="$(cut -d' ' -f1 /proc/uptime)"
+                  curl -fsS -m 20 --retry 3 --retry-delay 5 \
+                       --data-binary "node uptime ${up}s" \
+                       "$PING_URL" >/dev/null
+                  echo "pinged ok; node up ${up}s"
+              resources:
+                requests: {cpu: 10m, memory: 16Mi}
+                limits: {memory: 64Mi}
