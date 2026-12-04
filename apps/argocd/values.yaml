@@ -18,19 +18,44 @@ controller:
   podAnnotations:
     k8s.grafana.com/scrape: "true"
     k8s.grafana.com/metrics.portNumber: "8082"
+  # Measured p95 209Mi / 16m over 9h; it spiked to 391Mi during a full sync of all 20 apps.
+  # The request covers steady state and the limit absorbs the sync spike.
+  resources:
+    requests: {cpu: 50m, memory: 256Mi}
+    limits: {memory: 512Mi}
 applicationSet:
   replicas: 1
   podAnnotations:
     k8s.grafana.com/scrape: "true"
     k8s.grafana.com/metrics.portNumber: "8080"
+  resources:
+    requests: {cpu: 10m, memory: 64Mi}
+    limits: {memory: 128Mi}
 repoServer:
   podAnnotations:
     k8s.grafana.com/scrape: "true"
     k8s.grafana.com/metrics.portNumber: "8084"
+  # 132Mi steady, but CPU bursts to 26m while rendering Helm charts on sync.
+  resources:
+    requests: {cpu: 25m, memory: 192Mi}
+    limits: {memory: 512Mi}
+redis:
+  resources:
+    requests: {cpu: 10m, memory: 64Mi}
+    limits: {memory: 128Mi}
+# One-shot hook Job that seeds the Redis password. Short-lived, but sizing it is what keeps
+# `kubectl get pods -A` free of BestEffort pods during a sync.
+redisSecretInit:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 64Mi}
 server:
   podAnnotations:
     k8s.grafana.com/scrape: "true"
     k8s.grafana.com/metrics.portNumber: "8083"
+  resources:
+    requests: {cpu: 10m, memory: 96Mi}
+    limits: {memory: 256Mi}
   service:
     type: LoadBalancer
     annotations:

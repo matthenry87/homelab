@@ -37,7 +37,7 @@ spec:
               valueFrom: {secretKeyRef: {name: tailscale-auth, key: TS_AUTHKEY}}
           securityContext:
             capabilities: {add: [NET_ADMIN, NET_RAW]}
-          resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 256Mi}}
+          resources: {requests: {cpu: 10m, memory: 128Mi}, limits: {memory: 256Mi}}   # p95 93Mi/1m over 9h
           volumeMounts:
             - {name: state, mountPath: /var/lib/tailscale}
             - {name: tun, mountPath: /dev/net/tun}

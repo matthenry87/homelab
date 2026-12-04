@@ -29,7 +29,7 @@ spec:
           env:
             - {name: TZ, value: America/Denver}
           ports: [{containerPort: 8123, name: http, hostPort: 8123}]
-          resources: {requests: {cpu: 200m, memory: 512Mi}, limits: {memory: 4Gi}}
+          resources: {requests: {cpu: 250m, memory: 1Gi}, limits: {memory: 4Gi}}   # p95 956Mi/162m over 9h
           readinessProbe: {httpGet: {path: /manifest.json, port: 8123}, initialDelaySeconds: 60, periodSeconds: 20, failureThreshold: 10}
           livenessProbe: {httpGet: {path: /manifest.json, port: 8123}, initialDelaySeconds: 180, periodSeconds: 30, failureThreshold: 5}
           volumeMounts:

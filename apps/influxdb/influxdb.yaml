@@ -30,7 +30,7 @@ spec:
             - {name: INFLUXDB_REPORTING_DISABLED, value: "true"}
           envFrom:
             - secretRef: {name: influxdb-auth}   # INFLUXDB_ADMIN_USER / _PASSWORD
-          resources: {requests: {cpu: 50m, memory: 256Mi}, limits: {memory: 2Gi}}
+          resources: {requests: {cpu: 25m, memory: 448Mi}, limits: {memory: 2Gi}}   # p95 375Mi/8m over 9h
           readinessProbe: {httpGet: {path: /ping, port: 8086}, initialDelaySeconds: 10, periodSeconds: 20}
           livenessProbe: {httpGet: {path: /ping, port: 8086}, initialDelaySeconds: 30, periodSeconds: 30}
           volumeMounts: [{name: data, mountPath: /var/lib/influxdb}]

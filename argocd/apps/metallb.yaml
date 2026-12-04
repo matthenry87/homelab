@@ -12,6 +12,17 @@ spec:
     targetRevision: 0.16.2
     helm:
       valuesObject:
+        # This cluster announces VIPs over ARP (apps/metallb-config/pool.yaml has an
+        # L2Advertisement and nothing else - no BGPPeer, no BGPAdvertisement, no
+        # FRRConfiguration). The chart nevertheless defaults frrk8s.enabled=true, which
+        # ships a 5-container frr-k8s DaemonSet plus a statuscleaner Deployment - ~168Mi
+        # of BGP machinery for a feature we do not use. The chart's status-cleaner
+        # template also has no `resources` hook at all, so that container can never be
+        # sized and would sit at BestEffort forever.
+        # Turn this back on if BGP is ever needed (speaker.frr is the deprecated backend;
+        # frrk8s is the supported one).
+        frrk8s:
+          enabled: false
         # Metrics are on 9120 and always HTTPS (not 7472, as older docs say). Annotating the
         # pods uses Alloy's HTTPS autodiscovery path, which already sends a ServiceAccount
         # bearer token and skips cert verification - so this avoids the chart's prometheus.*
@@ -24,11 +35,22 @@ spec:
             k8s.grafana.com/scrape: "true"
             k8s.grafana.com/metrics.scheme: https
             k8s.grafana.com/metrics.portNumber: "9120"
+          resources:
+            requests: {cpu: 10m, memory: 128Mi}
+            limits: {memory: 256Mi}
         speaker:
           podAnnotations:
             k8s.grafana.com/scrape: "true"
             k8s.grafana.com/metrics.scheme: https
             k8s.grafana.com/metrics.portNumber: "9120"
+          # Measured p95 80Mi / 4m over 9h. Sizing this is the whole point of the change:
+          # speaker is what ARP-announces every LoadBalancer VIP (.220 mosquitto, .221
+          # argocd, .222 grafana, .223 frigate). Unsized it was BestEffort, i.e. the first
+          # pod the kubelet evicts under memory pressure - which would take every VIP in
+          # the cluster down at once, Home Assistant's MQTT broker included.
+          resources:
+            requests: {cpu: 25m, memory: 128Mi}
+            limits: {memory: 256Mi}
   destination: {server: https://kubernetes.default.svc, namespace: metallb-system}
   syncPolicy:
     automated: {prune: true, selfHeal: true}

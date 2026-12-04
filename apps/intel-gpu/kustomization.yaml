@@ -10,3 +10,12 @@ patches:
       - op: add
         path: /spec/template/spec/containers/0/args
         value: ["-shared-dev-num=2"]
+      # Upstream sets a cpu limit of 100m. CPU is compressible, so a limit only buys
+      # throttling - every other container in this repo sets requests for cpu+memory and a
+      # limit for memory only. Requests/memory limit are upstream's values, kept as-is
+      # (measured usage is ~0m / 18Mi, so they are already generous).
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests: {cpu: 40m, memory: 45Mi}
+          limits: {memory: 115Mi}
