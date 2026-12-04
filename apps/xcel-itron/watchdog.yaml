@@ -1,0 +1,112 @@
+# Watchdog for the Xcel iTron -> MQTT bridge.
+#
+# The bridge has no HTTP endpoint, so there is nothing for a liveness probe to
+# check: a wedged bridge keeps its process (and its pod) alive while publishing
+# nothing. This CronJob checks the only thing that actually matters -- whether a
+# reading reached the broker -- and recycles the pod if one did not.
+#
+# Deliberately independent of Home Assistant: HA's `xcel_meter_autorecover`
+# automation only notifies, and it cannot recover the bridge while HA is down.
+#
+# GOTCHA: the Argo app for this path runs selfHeal: true, so the watchdog must
+# not write to the Deployment. `kubectl rollout restart` stamps restartedAt into
+# the pod template, which Argo reverts -- rolling the pod a second time -- and
+# any annotation used to remember state would be wiped the same way. Deleting
+# the pod leaves the Deployment spec untouched, so it causes no drift at all.
+# For the same reason there is no stored backoff: the schedule IS the backoff.
+# At */15 with concurrencyPolicy Forbid the pod can be recycled at most once
+# every 15 minutes, which also matches the 15-minute staleness threshold the HA
+# automation alerts on. A dead meter or a dead LAN therefore costs one pod
+# restart per 15 min instead of a hot loop.
+#
+# The probe and the delete are split across two containers because no single
+# image ships both mosquitto_sub and kubectl. The initContainer always exits 0
+# and leaves its verdict in a shared emptyDir, so a healthy run is a successful
+# Job rather than a failed one.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: xcel-itron-watchdog, namespace: home}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: xcel-itron-watchdog, namespace: home}
+rules:
+  # Pod names are generated, so delete cannot be narrowed with resourceNames.
+  # This stays namespace-scoped and is limited to pods.
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: xcel-itron-watchdog, namespace: home}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: xcel-itron-watchdog}
+subjects: [{kind: ServiceAccount, name: xcel-itron-watchdog, namespace: home}]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: xcel-itron-watchdog, namespace: home}
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0          # a missed run is covered by the next tick, 15 min later
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          restartPolicy: Never
+          serviceAccountName: xcel-itron-watchdog
+          securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
+          initContainers:
+            - name: probe
+              image: eclipse-mosquitto:2.0.23
+              securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+              env:
+                # Read-only broker user; the bridge itself publishes as `xcel`.
+                - name: MQTT_PASSWORD
+                  valueFrom: {secretKeyRef: {name: mqtt-credentials, key: monitoring}}
+              command: [sh, -c]
+              args:
+                - |
+                  set -u
+                  # Instantaneous demand lands roughly every 9s, so 90s is ~10x margin.
+                  # -R discards retained messages: the topic is not retained today, but
+                  # if that ever changes a retained value must not pass as a live one.
+                  msg="$(mosquitto_sub \
+                          -h mosquitto.home.svc.cluster.local -p 1883 \
+                          -u monitoring -P "$MQTT_PASSWORD" \
+                          -t 'homeassistant/sensor/Instantaneous_Demand/value/state' \
+                          -R -C 1 -W 90 2>/dev/null || true)"
+                  if [ -n "$msg" ]; then
+                    echo "fresh: bridge published ${msg}W within 90s"
+                    echo fresh > /verdict/state
+                  else
+                    echo "stale: no reading in 90s"
+                    echo stale > /verdict/state
+                  fi
+              volumeMounts: [{name: verdict, mountPath: /verdict}]
+              resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}
+          containers:
+            - name: recycle
+              image: alpine/kubectl:1.37.1
+              securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+              env:
+                - {name: HOME, value: /tmp}   # kubectl wants a writable dir for its cache
+              command: [sh, -c]
+              args:
+                - |
+                  set -eu
+                  if [ "$(cat /verdict/state)" = fresh ]; then
+                    echo "bridge healthy, nothing to do"
+                    exit 0
+                  fi
+                  echo "stale: no reading in 90s -> recycling the bridge pod"
+                  kubectl -n home delete pod -l app=xcel-itron --wait=false
+              volumeMounts: [{name: verdict, mountPath: /verdict, readOnly: true}]
+              resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}
+          volumes:
+            - {name: verdict, emptyDir: {}}
