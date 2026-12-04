@@ -1,13 +1,313 @@
+<div align="center">
+
+<img src="https://cdn.simpleicons.org/talos/FF7300" width="68" alt="">
+
 # homelab
 
-Single-node Talos Kubernetes cluster on a Lenovo ThinkCentre M920q (`talos-m920q`, 192.168.50.10).
-Runs Home Assistant, Frigate and supporting services, managed by Argo CD.
+**A single Lenovo ThinkCentre, running the house.**
 
-- `talos/`: Image Factory schematic, config patches, and `gen.sh` to regenerate machine config.
-  `secrets.yaml`, `talosconfig` and `controlplane.yaml` are gitignored. Keep `secrets.yaml` backed up offline.
-- `argocd/`: Argo CD bootstrap (app-of-apps).
-- `apps/`: one folder per app.
-- `terraform/cloudflare/`: DNS and the cloudflared tunnel's public hostnames.
-  Publishing an app = one entry in `terraform.tfvars`, merged to `main`. Plan runs
-  on the PR, apply runs on merge. State is in S3, not here.
-- `terraform/aws-ci/`: the OIDC roles those workflows assume. Applied from a laptop.
+Every object in this cluster is declared in this repository and applied by Argo CD.
+Nothing here is configured by hand — `selfHeal` would revert it before morning.
+
+<br/>
+
+[![Talos Linux](https://img.shields.io/badge/Talos_Linux-v1.14.6-FF7300?style=for-the-badge&logo=talos&logoColor=white)](talos/)
+[![Kubernetes](https://img.shields.io/badge/Kubernetes-single_node-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)](talos/patches/)
+[![Argo CD](https://img.shields.io/badge/Argo_CD-10.18.0-EF7B4D?style=for-the-badge&logo=argo&logoColor=white)](argocd/)
+[![Helm](https://img.shields.io/badge/Helm-charts_pinned-0F1689?style=for-the-badge&logo=helm&logoColor=white)](argocd/apps/)
+[![Sealed Secrets](https://img.shields.io/badge/Sealed_Secrets-2.22.0-0075A8?style=for-the-badge)](AGENTS.md#this-repo-is-public)
+
+[![Home Assistant](https://img.shields.io/badge/Home_Assistant-2026.11.3-18BCF2?style=for-the-badge&logo=homeassistant&logoColor=white)](apps/home-assistant/)
+[![Frigate](https://img.shields.io/badge/Frigate-0.18.3-0E6BA8?style=for-the-badge)](apps/frigate/)
+[![Grafana](https://img.shields.io/badge/Grafana-12.4.15-F46800?style=for-the-badge&logo=grafana&logoColor=white)](apps/grafana/)
+[![Terraform](https://img.shields.io/badge/Terraform-Cloudflare-844FBA?style=for-the-badge&logo=terraform&logoColor=white)](terraform/cloudflare/)
+[![Cloudflare](https://img.shields.io/badge/Cloudflare-tunnel_%2B_access-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](terraform/cloudflare/)
+
+[![Terraform CI](https://github.com/matthenry87/homelab/actions/workflows/terraform.yml/badge.svg)](https://github.com/matthenry87/homelab/actions/workflows/terraform.yml)
+
+<br/>
+
+**1** node · **20** Argo CD Applications · **24** scrape jobs / **39** targets · **74k** active series · **3** months retention
+
+</div>
+
+---
+
+<div align="center">
+
+<table>
+<tr>
+<td align="center" width="110">
+  <a href="talos/"><img src="https://cdn.simpleicons.org/talos/FF7300" width="44" alt=""><br/><sub><b>Talos Linux</b></sub></a>
+</td>
+<td align="center" width="110">
+  <a href="talos/patches/"><img src="https://cdn.simpleicons.org/kubernetes/326CE5" width="44" alt=""><br/><sub><b>Kubernetes</b></sub></a>
+</td>
+<td align="center" width="110">
+  <a href="argocd/"><img src="https://cdn.simpleicons.org/argo/EF7B4D" width="44" alt=""><br/><sub><b>Argo CD</b></sub></a>
+</td>
+<td align="center" width="110">
+  <a href="argocd/apps/"><img src="https://cdn.simpleicons.org/helm/0F1689/FFFFFF" width="44" alt=""><br/><sub><b>Helm</b></sub></a>
+</td>
+</tr>
+<tr>
+<td align="center" width="110">
+  <a href="apps/home-assistant/"><img src="https://cdn.simpleicons.org/homeassistant/18BCF2" width="44" alt=""><br/><sub><b>Home Assistant</b></sub></a>
+</td>
+<td align="center" width="110">
+  <a href="apps/frigate/"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/blakeblackshear/frigate/dev/docs/static/img/branding/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/blakeblackshear/frigate/dev/docs/static/img/branding/logo.svg" width="44" alt="">
+  </picture><br/><sub><b>Frigate</b></sub></a>
+</td>
+<td align="center" width="110">
+  <a href="apps/mosquitto/"><img src="https://cdn.simpleicons.org/eclipsemosquitto/3C5280/8CA3C7" width="44" alt=""><br/><sub><b>Mosquitto</b></sub></a>
+</td>
+<td align="center" width="110">
+  <a href="apps/influxdb/"><img src="https://cdn.simpleicons.org/influxdb/22ADF6" width="44" alt=""><br/><sub><b>InfluxDB</b></sub></a>
+</td>
+</tr>
+<tr>
+<td align="center" width="110">
+  <a href="argocd/apps/victoria-metrics.yaml"><img src="https://github.com/VictoriaMetrics.png?size=120" width="44" alt=""><br/><sub><b>VictoriaMetrics</b></sub></a>
+</td>
+<td align="center" width="110">
+  <a href="apps/grafana/"><img src="https://cdn.simpleicons.org/grafana/F46800" width="44" alt=""><br/><sub><b>Grafana</b></sub></a>
+</td>
+<td align="center" width="110">
+  <a href="apps/metallb-config/"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/metallb/metallb/main/website/static/images/logo/metallb-white.png">
+    <img src="https://raw.githubusercontent.com/metallb/metallb/main/website/static/images/logo/metallb-blue.png" width="44" alt="">
+  </picture><br/><sub><b>MetalLB</b></sub></a>
+</td>
+<td align="center" width="110">
+  <a href="apps/tailscale/"><img src="https://cdn.simpleicons.org/tailscale/242424/FFFFFF" width="44" alt=""><br/><sub><b>Tailscale</b></sub></a>
+</td>
+</tr>
+<tr>
+<td align="center" width="110">
+  <a href="apps/cloudflared/"><img src="https://cdn.simpleicons.org/cloudflare/F38020" width="44" alt=""><br/><sub><b>Cloudflare</b></sub></a>
+</td>
+<td align="center" width="110">
+  <a href="terraform/"><img src="https://cdn.simpleicons.org/terraform/844FBA" width="44" alt=""><br/><sub><b>Terraform</b></sub></a>
+</td>
+<td align="center" width="110">
+  <a href=".github/workflows/terraform.yml"><img src="https://cdn.simpleicons.org/githubactions/2088FF" width="44" alt=""><br/><sub><b>Actions</b></sub></a>
+</td>
+<td align="center" width="110">
+  <a href="apps/intel-gpu/"><img src="https://cdn.simpleicons.org/intel/0071C5" width="44" alt=""><br/><sub><b>Intel iGPU</b></sub></a>
+</td>
+</tr>
+</table>
+
+<sub>Marks belong to their respective owners and appear here only to identify what is running.</sub>
+
+</div>
+
+---
+
+## How a change ships
+
+```mermaid
+flowchart LR
+    dev["laptop or phone"] -->|"branch + PR"| gh["GitHub<br/>matthenry87/homelab"]
+    gh -->|"pull_request"| ci["Actions<br/>fmt · validate · plan<br/>plan posted on the PR"]
+    ci -.->|"review the plan"| gh
+    gh -->|"squash merge"| main(("main"))
+    main --> argo["Argo CD<br/>root app-of-apps"]
+    main --> tf["Actions<br/>terraform apply"]
+    argo -->|"sync · prune · selfHeal"| node["talos-m920q<br/>20 Applications"]
+    tf -->|"Cloudflare API"| edge["DNS · tunnel ingress · Access"]
+    edge -.->|"cloudflared"| node
+```
+
+There is one rule, and everything else follows from it. Every Application runs
+with `syncPolicy: {automated: {prune: true, selfHeal: true}}`, so `selfHeal`
+reverts a `kubectl apply`, `edit` or `scale` within minutes and `prune` deletes
+anything created outside git. **A fix that is not committed is not a fix.**
+
+Conventions, and the traps that have already cost hours, live in
+**[AGENTS.md](AGENTS.md)** — written for coding agents and equally for a human
+doing the same work.
+
+Exactly one thing is ever applied by hand, once, on a fresh cluster:
+
+```sh
+kubectl apply -f argocd/root.yaml   # the app-of-apps; it pulls in the other 20
+```
+
+Argo CD reads this repository over SSH with a read-only deploy key, so a public
+repo and a private cluster are not in tension.
+
+## The machine
+
+| | |
+| --- | --- |
+| Hardware | Lenovo ThinkCentre M920q · i5-8500T · 256 GB NVMe |
+| OS | Talos Linux **v1.14.6** — immutable, API-managed, no shell |
+| Node | `talos-m920q` at `192.168.50.10`, context `admin@home` |
+| Extensions | [Image Factory](talos/schematic.yaml) schematic: `i915`, `intel-ucode`, `mei` |
+| Acceleration | iGPU at `/dev/dri/renderD128`, advertised as `gpu.intel.com/i915` and used by Frigate for OpenVINO detection |
+| Storage | `local-path` on `/var/mnt/local`, the default StorageClass |
+| LoadBalancer | MetalLB in pure L2, pool [`192.168.50.220-227`](apps/metallb-config/pool.yaml) |
+
+Machine config is generated, never hand-edited: [`talos/gen.sh`](talos/gen.sh)
+renders [`talos/patches/`](talos/patches/) over `secrets.yaml` and ends in
+`talosctl validate --strict`, so a deprecation warning is a build failure.
+`secrets.yaml`, `talosconfig` and `controlplane.yaml` are gitignored — they hold
+cluster private keys. **Keep `secrets.yaml` backed up offline; without it the
+cluster cannot be rebuilt.**
+
+## What runs
+
+| | Service | Role | On the LAN | On the internet |
+| :-: | --- | --- | --- | --- |
+| <img src="https://cdn.simpleicons.org/homeassistant/18BCF2" width="18"> | [Home Assistant](apps/home-assistant/) `2026.11.3` | The reason the cluster exists | `192.168.50.10:8123` (hostNetwork) | `ha` · `ha-mobile` |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/blakeblackshear/frigate/dev/docs/static/img/branding/logo-dark.svg"><img src="https://raw.githubusercontent.com/blakeblackshear/frigate/dev/docs/static/img/branding/logo.svg" width="18" alt=""></picture> | [Frigate](apps/frigate/) `0.18.3` | NVR with OpenVINO detection on the iGPU | `192.168.50.223:5000` | `frigate` → `:8971` |
+| <img src="https://cdn.simpleicons.org/eclipsemosquitto/3C5280/8CA3C7" width="18"> | [Mosquitto](apps/mosquitto/) `2.0.23` | MQTT broker, one user per client | `192.168.50.220:1883` | — |
+| <img src="https://cdn.simpleicons.org/influxdb/22ADF6" width="18"> | [InfluxDB](apps/influxdb/) `1.11.8` | Home Assistant's long-term state history | ClusterIP `:8086` | — |
+| <img src="https://github.com/VictoriaMetrics.png?size=120" width="18"> | [VictoriaMetrics](argocd/apps/victoria-metrics.yaml) | Metrics store, 3-month retention, 30 Gi | ClusterIP `:8428` | — |
+| <img src="https://cdn.simpleicons.org/grafana/F46800" width="18"> | [Grafana](apps/grafana/) `12.4.15` | Dashboards and datasources, [provisioned from git](apps/grafana/dashboards/) | `192.168.50.222` | `grafana` |
+| <img src="https://cdn.simpleicons.org/grafana/F46800" width="18"> | [Alloy](apps/k8s-monitoring/values.yaml) | Scrapes the cluster into VictoriaMetrics | — | — |
+| <img src="https://cdn.simpleicons.org/argo/EF7B4D" width="18"> | [Argo CD](apps/argocd/) `10.18.0` | Reconciles everything in this repo | `192.168.50.221` | `argocd` |
+| <img src="https://cdn.simpleicons.org/cloudflare/F38020" width="18"> | [cloudflared](apps/cloudflared/) `2026.11.1` | Outbound-only tunnel, 2 replicas | — | the tunnel itself |
+| <img src="https://cdn.simpleicons.org/tailscale/242424/FFFFFF" width="18"> | [Tailscale](apps/tailscale/) `v1.90.9` | Subnet router advertising `192.168.50.0/24` | — | tailnet only |
+| 📷 | [wyze-bridge](apps/wyze-bridge/) | Wyze cameras → RTSP and snapshots for HA | `:1984` / `:8554` | — |
+| ⚡ | [xcel-itron2mqtt](apps/xcel-itron/) `1.2.0` | Smart meter → MQTT, with a [watchdog](apps/xcel-itron/watchdog.yaml) | — | — |
+| 💓 | [node-deadman](apps/node-deadman/) | Heartbeat pushed off-box every 5 min | — | healthchecks.io |
+
+Plus the platform itself: `metallb` 0.16.2, `sealed-secrets` 2.22.0,
+`metrics-server` 3.14.0, `local-path`, the Intel GPU device plugin, and the
+[namespaces](apps/namespaces/home.yaml) that have to opt out of Pod Security
+`baseline` because Home Assistant, Frigate and node-exporter need the host.
+
+### Publishing something
+
+One entry in `public_apps` in
+[`terraform/cloudflare/terraform.tfvars`](terraform/cloudflare/terraform.tfvars)
+creates the proxied CNAME, the tunnel ingress rule and the Cloudflare Access
+gate together — which means it can be done from a phone, through the GitHub web
+editor, and CI applies it on merge. Two deliberate asymmetries are worth knowing:
+
+- **`ha` and `ha-mobile` have `access = false`.** Not a preference — the Google
+  Assistant smart-home Action POSTs to `/api/google_assistant` unattended, and a
+  one-time-PIN gate would answer Google with a login page and silently kill
+  every voice command. Home Assistant's own auth guards those hostnames.
+- **Frigate publishes `:8971`, never `:5000`.** Port 5000 serves the same UI and
+  API with auth bypassed entirely, so it stays on the LAN LoadBalancer where the
+  HA integration uses it. `terraform output access_unprotected` lists every
+  hostname reachable with only the app's own password in front of it; an
+  unexpected name in that list is a finding.
+
+## Layout
+
+```
+talos/            Image Factory schematic, config patches, gen.sh
+  patches/        the multi-document Talos 1.14 config, one concern per file
+argocd/
+  root.yaml       the only thing applied by hand, ever (once, at bootstrap)
+  apps/           20 Applications — Helm charts and the paths below
+apps/             one directory per workload, kustomize + SealedSecrets
+terraform/
+  cloudflare/     all DNS in the zone, the tunnel's ingress list, Access policies
+  aws-ci/         the OIDC roles CI assumes — applied from a laptop, so CI holds
+                  no IAM rights of its own
+.github/          terraform plan on PRs, apply on merge to main
+AGENTS.md         conventions, and every trap that has already cost hours
+```
+
+Terraform state lives in S3, not here. Each Terraform directory has its own
+README: **[cloudflare](terraform/cloudflare/README.md)** ·
+**[aws-ci](terraform/aws-ci/README.md)**.
+
+## House rules
+
+- **Pin everything, and pin it behind.** Exact chart and image versions, never
+  `latest`, never a floating major, and nothing newer than about two weeks — a
+  homelab is not the place to find a day-one regression. Where upstream only
+  ships a floating tag, [pin the digest](apps/wyze-bridge/wyze-bridge.yaml).
+- **Secrets only via [Sealed Secrets](AGENTS.md#this-repo-is-public).** This repo
+  is public. LAN addresses are accepted here; credentials, tokens, private keys
+  and personal identifiers are not, so identities reach Terraform as `TF_VAR_*`
+  from Actions secrets.
+- **A tunnel authenticates nothing.** Cloudflare Access is what adds a login,
+  and `access` defaults to `true` — opting out is the thing you have to justify
+  in a comment.
+- **Every container is sized.** `requests` for cpu *and* memory, a `limits` for
+  memory only; never a cpu limit. A container with no requests is `BestEffort`,
+  i.e. the first thing the kubelet evicts — which for `metallb-speaker` would
+  drop every LoadBalancer VIP at once.
+- **`main` is protected.** Pull request, squash only, no force-push.
+
+## Known issues
+
+**The node hard-resets, and the cause is still open.** Eight unexplained resets
+across 2026-12-03 and 12-04 at erratic intervals (30 minutes to 17 hours, the
+last at 09:29 MST on 12-04). Each one self-recovered in about 80 seconds and
+bumped every pod's restart count, which is the whole visible symptom.
+
+Talos keeps `/var/log/kernel.log` on the ephemeral partition *across reboots*,
+which is what made this diagnosable at all: a graceful reboot logs a
+`reboot sequence` and resumes via kexec, while a hard reset logs nothing and
+leaves XFS recovering its log on the next boot. On that evidence the following
+are ruled out — Talos and the software stack, kernel faults (no panic, oops, MCE
+or soft-lockup across any boot), thermal (35.9 °C at the moment of death, zero
+throttle events), CPU or load spikes, an armed watchdog, and whole-house power.
+What remains is hardware local to the box: the 65 W brick and DC jack, the board
+VRM, RAM, or an intermittently stalling fan — which this board exposes no
+tachometer for.
+
+Done so far: BIOS flashed from the 2019 `M1UKT47A` to `M1UKT79A` (03/2026),
+off-box etcd and Home Assistant backups taken, and an
+[off-box dead-man](apps/node-deadman/) so a reset that *doesn't* come back is
+noticed by something that is still alive. Next measurement has to come from
+outside the box — a UPS with USB logging, since every in-band source is now
+exhausted.
+
+Open follow-ups:
+
+- [ ] The remote dead-man check is still on healthchecks.io's defaults — period
+      1 day, grace 1 hour — so it would not fire for 25 hours. It needs the
+      5m / 10m tuning that [`deadman.yaml`](apps/node-deadman/deadman.yaml)
+      documents, and a test notification to prove delivery.
+- [ ] `deadman.yaml` runs `set -u` without `set -e`, so a failed `curl` still
+      prints `pinged ok` and the Job still reports Complete. The off-box safety
+      net is unaffected; the in-cluster signal can lie.
+- [ ] No Grafana alert rules and no real contact point yet — only the stub
+      receiver the chart ships.
+
+## Roadmap
+
+**Storage**
+
+- [ ] NAS over NFS, so Frigate recordings and Home Assistant's 03:30 backup stop
+      sharing the one NVMe with everything else
+- [ ] An off-box copy of `grafana-data`, which holds every dashboard and the
+      restored InfluxDB datasource and has no backup today
+
+**Observability**
+
+- [ ] Grafana unified alerting against the VictoriaMetrics datasource, with a
+      contact point that has actually delivered a message
+- [ ] More dashboards as code — [one exists](apps/grafana/dashboards/) and the
+      rest are still clicked
+
+**Cluster**
+
+- [ ] A second and third node for real etcd quorum. Note before any peer joins:
+      `cluster.etcd.advertisedSubnets` is unset, so the member currently
+      advertises its *Tailscale* address as its peer URL — harmless with no
+      peers, not harmless with one.
+
+**Home**
+
+- [ ] The remaining Reolink E1 Pro and RLC-811A cameras into Frigate, and the
+      dead Wyze units replaced
+- [ ] ESPHome ESP32 Bluetooth proxies — Talos ships with `CONFIG_BT` unset, so
+      the M920q's onboard Bluetooth is unusable and BLE has to arrive over the
+      network
+
+<div align="center">
+<br/>
+<sub>One node, no hand-applied YAML, and a git log that explains why.</sub>
+</div>
