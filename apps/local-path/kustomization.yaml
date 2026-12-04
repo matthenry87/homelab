@@ -22,3 +22,16 @@ patches:
         path: /data/config.json
         value: |-
           {"nodePathMap":[{"node":"DEFAULT_PATH_FOR_NON_LISTED_NODES","paths":["/var/mnt/local"]}]}
+  # Upstream ships no resources, which leaves the provisioner BestEffort - first to be
+  # evicted under memory pressure, and nothing can bind a PVC while it is gone.
+  # Measured p95 51Mi / 1m over 9h.
+  # NOTE: the *helper* pod (spec lives in the local-path-config ConfigMap under the
+  # helperPod.yaml key) is deliberately left unsized - sizing it means restating the whole
+  # pod YAML inline, and it only runs briefly on PV cleanup.
+  - target: {kind: Deployment, name: local-path-provisioner}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests: {cpu: 10m, memory: 64Mi}
+          limits: {memory: 128Mi}

@@ -36,7 +36,7 @@ spec:
             - {name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false"}
           envFrom:
             - secretRef: {name: grafana-admin}
-          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 1Gi}}
+          resources: {requests: {cpu: 50m, memory: 448Mi}, limits: {memory: 1Gi}}   # p95 339Mi/42m over 9h
           readinessProbe: {httpGet: {path: /api/health, port: 3000}, initialDelaySeconds: 15, periodSeconds: 20}
           volumeMounts:
             - {name: data, mountPath: /var/lib/grafana}

@@ -20,8 +20,24 @@ collectors:
     # singleton => controller.type: deployment, replicas: 1.
     # This is required, not tuning: the collector defaults to a DaemonSet, and every feature
     # enabled below calls the chart's clusteringEnabled validation, which fails the render for
-    # a DaemonSet without clustering. `small` sets 100m/128Mi requests, 500m/512Mi limits.
-    presets: [singleton, small]
+    # a DaemonSet without clustering.
+    #
+    # The `small` preset was REMOVED (it set 100m/128Mi requests, 500m/512Mi limits) because
+    # it was far too tight: measured p95 was 490Mi against its 512Mi limit - 96%, with no OOM
+    # kill yet out of luck rather than headroom. Alloy's memory scales with active series and
+    # we carry ~74.5k.
+    # Do NOT re-add `small` alongside the block below. The chart DEEP-merges presets with user
+    # values, so the preset's `limits.cpu: 500m` survives any override that does not name it
+    # explicitly - verified by rendering. Keeping sizing in one place avoids that trap.
+    presets: [singleton]
+    # CPU is compressible, so like every other container in this repo: requests for cpu and
+    # memory, limit for memory only. (The old 500m cpu limit was throttling ~1% of periods.)
+    # Argo CD has no health check for the Alloy CR - an OOM-looping collector still reports
+    # Healthy, so verify with `kubectl -n monitoring logs deploy/k8smon-alloy-metrics`.
+    alloy:
+      resources:
+        requests: {cpu: 150m, memory: 640Mi}
+        limits: {memory: 1Gi}
     includeDestinations: [vm]   # guarantees the destination body exists on this collector
     # Talos runs etcd as a machined service, so there is NO etcd pod in Kubernetes and the
     # chart's etcd integration (which discovers pods) can never find it. A static target is
@@ -89,6 +105,6 @@ alloy-operator:
   # is a pre-delete hook, which Argo CD does not map to any sync phase - leaving this enabled
   # risks a namespace that will not delete. Also saves a hook Job on every sync.
   waitForAlloyRemoval: {enabled: false}
-  resources: {requests: {cpu: 10m, memory: 64Mi}, limits: {memory: 128Mi}}
+  resources: {requests: {cpu: 10m, memory: 128Mi}, limits: {memory: 256Mi}}   # p95 99Mi = 78% of the old 128Mi limit
 
 selfReporting: {enabled: false}

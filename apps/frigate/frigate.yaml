@@ -34,6 +34,7 @@ spec:
           volumeMounts:
             - {name: config-file, mountPath: /cm, readOnly: true}
             - {name: config, mountPath: /config}
+          resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 64Mi}}
       containers:
         - name: frigate
           image: ghcr.io/blakeblackshear/frigate:0.18.3
@@ -52,8 +53,14 @@ spec:
             - {containerPort: 8555, name: webrtc}
           securityContext:
             privileged: false
+          # p95 1770Mi / 581m over 9h - with exactly ONE camera running (kitchen, 5fps).
+          # Re-measure and raise this as the RLC-811As come online; one camera is not a
+          # useful predictor of seven.
+          # gpu.intel.com/i915 must stay inside limits: Kubernetes mirrors extended
+          # resources into requests automatically, and only 2 claims exist cluster-wide
+          # (-shared-dev-num=2). Moving or dropping it silently removes the GPU.
           resources:
-            requests: {cpu: 500m, memory: 1Gi}
+            requests: {cpu: 750m, memory: 2Gi}
             limits: {memory: 4Gi, gpu.intel.com/i915: 1}
           readinessProbe: {httpGet: {path: /api/version, port: 5000}, initialDelaySeconds: 30, periodSeconds: 20, failureThreshold: 15}
           livenessProbe: {httpGet: {path: /api/version, port: 5000}, initialDelaySeconds: 180, periodSeconds: 30, failureThreshold: 5}
