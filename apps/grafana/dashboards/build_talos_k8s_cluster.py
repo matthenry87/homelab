@@ -310,10 +310,10 @@ L.add([
                      "result": {"text": "HEALTHY", "color": GREEN, "index": 0}}},
                     {"type": "value", "options": {"0": {"text": "DOWN", "color": RED, "index": 1}}}],
           desc="Nodes reporting Ready=true"), 3, 4),
-    (stat("Kubernetes", [('kube_node_info', "{{kubelet_version}}")],
+    (stat("Kubernetes", [('max by (kubelet_version) (kube_node_info)', "{{kubelet_version}}")],
           graph="none", textmode="name", textsize=30, color=fixed(BLUE),
           desc="kubelet version reported by the node"), 3, 4),
-    (stat("Uptime", [("node_time_seconds - node_boot_time_seconds", "")],
+    (stat("Uptime", [("max(node_time_seconds - node_boot_time_seconds)", "")],
           unit="s", graph="none", textsize=30, color=fixed(CYAN),
           desc="Time since the node booted"), 3, 4),
     (stat("Running Pods", [('sum(kube_pod_status_phase{phase="Running"})', "")],
@@ -323,7 +323,7 @@ L.add([
     (stat("CPU", [('100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval])))', "")],
           unit="percent", decimals=1, graph="area", textsize=36,
           color={"mode": "thresholds"}, thresholds=pct_thr), 3, 4),
-    (stat("Memory", [("100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)", "")],
+    (stat("Memory", [("100 * (1 - max(node_memory_MemAvailable_bytes) / max(node_memory_MemTotal_bytes))", "")],
           unit="percent", decimals=1, graph="area", textsize=36,
           color={"mode": "thresholds"}, thresholds=pct_thr), 3, 4),
     (stat("Restarts 24h", [("sum(changes(kube_pod_container_status_restarts_total[24h])) or vector(0)", "")],
@@ -343,13 +343,13 @@ L.add([
            [('100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval])))', "")],
            thresholds=pct_thr), 4, 5),
     (gauge("Memory Utilisation",
-           [("100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)", "")],
+           [("100 * (1 - max(node_memory_MemAvailable_bytes) / max(node_memory_MemTotal_bytes))", "")],
            thresholds=pct_thr), 4, 5),
     (gauge("Root /var",
-           [('100 - 100 * node_filesystem_avail_bytes{mountpoint="/var"} / node_filesystem_size_bytes{mountpoint="/var"}', "")],
+           [('100 - 100 * max(node_filesystem_avail_bytes{mountpoint="/var"}) / max(node_filesystem_size_bytes{mountpoint="/var"})', "")],
            thresholds=pct_thr), 4, 5),
     (gauge("PV Store /var/mnt/local",
-           [('100 - 100 * node_filesystem_avail_bytes{mountpoint="/var/mnt/local"} / node_filesystem_size_bytes{mountpoint="/var/mnt/local"}', "")],
+           [('100 - 100 * max(node_filesystem_avail_bytes{mountpoint="/var/mnt/local"}) / max(node_filesystem_size_bytes{mountpoint="/var/mnt/local"})', "")],
            thresholds=pct_thr), 4, 5),
     (gauge("CPU Package Temp",
            [('max(node_hwmon_temp_celsius{chip=~"platform_coretemp.*"}) * 9 / 5 + 32', "")],
@@ -370,10 +370,10 @@ L.add([
         legend="table", placement="right", calcs=["mean", "max"],
         desc="Fraction of total CPU time per mode, averaged across all 6 cores."), 12, 8),
     (ts("Memory Breakdown", [
-        ("node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes", "used"),
-        ("node_memory_Cached_bytes", "cached"),
-        ("node_memory_Buffers_bytes", "buffers"),
-        ("node_memory_MemFree_bytes", "free")],
+        ("max(node_memory_MemTotal_bytes) - max(node_memory_MemAvailable_bytes)", "used"),
+        ("max(node_memory_Cached_bytes)", "cached"),
+        ("max(node_memory_Buffers_bytes)", "buffers"),
+        ("max(node_memory_MemFree_bytes)", "free")],
         unit="bytes", stack=True, fill=40, legend="table", placement="right",
         calcs=["mean", "max"],
         overrides=[ovr_name("used", {"color": fixed(VIOLET)}),
@@ -383,7 +383,7 @@ L.add([
 ])
 L.add([
     (ts("Load Average", [
-        ("node_load1", "1m"), ("node_load5", "5m"), ("node_load15", "15m"),
+        ("max(node_load1)", "1m"), ("max(node_load5)", "5m"), ("max(node_load15)", "15m"),
         ("count(count by (cpu) (node_cpu_seconds_total))", "cores")],
         fill=10, overrides=[
             ovr_name("cores", {"color": fixed(RED), "custom.lineStyle": {"fill": "dash", "dash": [10, 10]},
@@ -413,26 +413,26 @@ L.add([
 L.row("🖥  Node & Hardware")
 L.add([
     (bargauge("CPU per Core", [
-        ('100 * (1 - rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval]))', "core {{cpu}}")],
+        ('100 * (1 - max by (cpu) (rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval])))', "core {{cpu}}")],
         unit="percent", maxv=100, display="lcd", decimals=1,
         color={"mode": "continuous-GrYlRd"}), 8, 8),
     (ts("Per-Core Utilisation", [
-        ('100 * (1 - rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval]))', "core {{cpu}}")],
+        ('100 * (1 - max by (cpu) (rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval])))', "core {{cpu}}")],
         unit="percent", maxv=100, fill=8, width=1,
         legend="table", placement="right", calcs=["mean", "max"]), 16, 8),
 ])
 L.add([
     (ts("Temperatures", [
-        ('node_hwmon_temp_celsius{chip=~"platform_coretemp.*"} * 9 / 5 + 32', "cpu {{sensor}}"),
-        ('node_hwmon_temp_celsius{chip=~"nvme.*"} * 9 / 5 + 32', "nvme {{sensor}}")],
+        ('max by (sensor) (node_hwmon_temp_celsius{chip=~"platform_coretemp.*"}) * 9 / 5 + 32', "cpu {{sensor}}"),
+        ('max by (sensor) (node_hwmon_temp_celsius{chip=~"nvme.*"}) * 9 / 5 + 32', "nvme {{sensor}}")],
         unit="fahrenheit", decimals=0, fill=6, width=2, legend="table", placement="right",
         calcs=["mean", "max"],
         overrides=[ovr_regex("/^cpu /", {"color": fixed(ORANGE)}),
                    ovr_regex("/^nvme /", {"color": fixed(CYAN)})]), 12, 7),
     (ts("Pressure Stall (PSI)", [
-        ("rate(node_pressure_cpu_waiting_seconds_total[$__rate_interval])", "cpu"),
-        ("rate(node_pressure_memory_waiting_seconds_total[$__rate_interval])", "memory"),
-        ("rate(node_pressure_io_waiting_seconds_total[$__rate_interval])", "io")],
+        ("max(rate(node_pressure_cpu_waiting_seconds_total[$__rate_interval]))", "cpu"),
+        ("max(rate(node_pressure_memory_waiting_seconds_total[$__rate_interval]))", "memory"),
+        ("max(rate(node_pressure_io_waiting_seconds_total[$__rate_interval]))", "io")],
         unit="percentunit", fill=25,
         overrides=[ovr_name("cpu", {"color": fixed(VIOLET)}),
                    ovr_name("memory", {"color": fixed(PINK)}),
@@ -453,32 +453,32 @@ L.add([
         overrides=[ovr_name("read", {"color": fixed(TEAL)}),
                    ovr_name("write", {"color": fixed(PINK)})]), 8, 7),
     (ts("Disk Busy & Queue", [
-        ('rate(node_disk_io_time_seconds_total{device!~"loop.*"}[$__rate_interval])', "util {{device}}"),
-        ('node_disk_io_now{device!~"loop.*"}', "queue {{device}}")],
+        ('max by (device) (rate(node_disk_io_time_seconds_total{device!~"loop.*"}[$__rate_interval]))', "util {{device}}"),
+        ('max by (device) (node_disk_io_now{device!~"loop.*"})', "queue {{device}}")],
         unit="percentunit", fill=15,
         overrides=[ovr_regex("/^queue/", {"custom.axisPlacement": "right", "unit": "short",
                                           "color": fixed(AMBER)})]), 8, 7),
 ])
 L.add([
     (bargauge("Filesystem Usage", [
-        ('100 - 100 * node_filesystem_avail_bytes{fstype!~"tmpfs|rootfs|ramfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|rootfs|ramfs"}',
+        ('100 - 100 * max by (mountpoint) (node_filesystem_avail_bytes{fstype!~"tmpfs|rootfs|ramfs"}) / max by (mountpoint) (node_filesystem_size_bytes{fstype!~"tmpfs|rootfs|ramfs"})',
          "{{mountpoint}}")],
         unit="percent", maxv=100, display="gradient", decimals=1,
         color={"mode": "continuous-GrYlRd"}), 8, 7),
     (ts("Sockets & File Descriptors", [
-        ("node_sockstat_TCP_inuse", "tcp inuse"),
-        ("node_sockstat_TCP_tw", "tcp time-wait"),
-        ("node_filefd_allocated", "file descriptors"),
-        ("node_nf_conntrack_entries", "conntrack")],
+        ("max(node_sockstat_TCP_inuse)", "tcp inuse"),
+        ("max(node_sockstat_TCP_tw)", "tcp time-wait"),
+        ("max(node_filefd_allocated)", "file descriptors"),
+        ("max(node_nf_conntrack_entries)", "conntrack")],
         fill=12,
         overrides=[ovr_name("tcp inuse", {"color": fixed(BLUE)}),
                    ovr_name("tcp time-wait", {"color": fixed(AMBER)}),
                    ovr_name("file descriptors", {"color": fixed(VIOLET)}),
                    ovr_name("conntrack", {"color": fixed(TEAL)})]), 8, 7),
     (ts("Kernel Activity", [
-        ("rate(node_context_switches_total[$__rate_interval])", "context switches"),
-        ("rate(node_intr_total[$__rate_interval])", "interrupts"),
-        ("rate(node_vmstat_pgmajfault[$__rate_interval])", "major page faults")],
+        ("max(rate(node_context_switches_total[$__rate_interval]))", "context switches"),
+        ("max(rate(node_intr_total[$__rate_interval]))", "interrupts"),
+        ("max(rate(node_vmstat_pgmajfault[$__rate_interval]))", "major page faults")],
         unit="ops", fill=12,
         overrides=[ovr_name("context switches", {"color": fixed(CYAN)}),
                    ovr_name("interrupts", {"color": fixed(LIME)}),
@@ -687,7 +687,7 @@ L.add([
         overrides=[ovr_regex("/^5xx/", {"color": fixed(RED)}),
                    ovr_regex("/^4xx/", {"color": fixed(AMBER)})]), 8, 7),
     (ts("API Server — Inflight Requests", [
-        ("apiserver_current_inflight_requests", "{{request_kind}}")],
+        ("max by (request_kind) (apiserver_current_inflight_requests)", "{{request_kind}}")],
         fill=25, decimals=0,
         overrides=[ovr_name("mutating", {"color": fixed(PINK)}),
                    ovr_name("readOnly", {"color": fixed(BLUE)})]), 8, 7),
@@ -741,8 +741,8 @@ L.add([
          "tx {{namespace}}")],
         unit="bps", fill=30, legend="table", placement="right", calcs=["mean", "max"]), 12, 8),
     (ts("Node NIC by Device", [
-        ('rate(node_network_receive_bytes_total{device!~"lo|veth.*|cali.*|bond.*|dummy.*|ip6tnl.*|sit.*|teql.*|gre.*|tunl.*|erspan.*"}[$__rate_interval]) * 8', "rx {{device}}"),
-        ('-rate(node_network_transmit_bytes_total{device!~"lo|veth.*|cali.*|bond.*|dummy.*|ip6tnl.*|sit.*|teql.*|gre.*|tunl.*|erspan.*"}[$__rate_interval]) * 8', "tx {{device}}")],
+        ('max by (device) (rate(node_network_receive_bytes_total{device!~"lo|veth.*|cali.*|bond.*|dummy.*|ip6tnl.*|sit.*|teql.*|gre.*|tunl.*|erspan.*"}[$__rate_interval])) * 8', "rx {{device}}"),
+        ('-max by (device) (rate(node_network_transmit_bytes_total{device!~"lo|veth.*|cali.*|bond.*|dummy.*|ip6tnl.*|sit.*|teql.*|gre.*|tunl.*|erspan.*"}[$__rate_interval])) * 8', "tx {{device}}")],
         unit="bps", fill=25, legend="table", placement="right", calcs=["mean", "max"]), 12, 8),
 ])
 L.add([
@@ -772,7 +772,7 @@ L.add([
              "so only forwarded/external queries can ever hit cache. A low ratio is "
              "normal here."), 8, 6),
     (ts("Conntrack Utilisation", [
-        ("100 * node_nf_conntrack_entries / node_nf_conntrack_entries_limit", "used")],
+        ("100 * max(node_nf_conntrack_entries) / max(node_nf_conntrack_entries_limit)", "used")],
         unit="percent", fill=25, maxv=100, color=fixed(TEAL)), 8, 6),
     (ts("NIC Errors & Drops", [
         ('sum(rate(node_network_receive_errs_total{device!~"lo|veth.*"}[$__rate_interval]))', "rx errors"),
@@ -814,18 +814,147 @@ L.add([
 ])
 L.add([
     (ts("Filesystem Free Space", [
-        ('node_filesystem_avail_bytes{fstype!~"tmpfs|rootfs|ramfs"}', "{{mountpoint}}")],
+        ('max by (mountpoint) (node_filesystem_avail_bytes{fstype!~"tmpfs|rootfs|ramfs"})', "{{mountpoint}}")],
         unit="bytes", fill=15,
         desc="Local-path PVs live on /var/mnt/local. Per-PVC usage is not available — the "
              "kubelet volume-stats endpoint is not scraped."), 12, 7),
     (ts("Disk Latency", [
-        ('rate(node_disk_read_time_seconds_total{device!~"loop.*"}[$__rate_interval]) / '
-         'clamp_min(rate(node_disk_reads_completed_total{device!~"loop.*"}[$__rate_interval]), 1)', "read"),
-        ('rate(node_disk_write_time_seconds_total{device!~"loop.*"}[$__rate_interval]) / '
-         'clamp_min(rate(node_disk_writes_completed_total{device!~"loop.*"}[$__rate_interval]), 1)', "write")],
+        ('max by (device) (rate(node_disk_read_time_seconds_total{device!~"loop.*"}[$__rate_interval])) / '
+         'clamp_min(max by (device) (rate(node_disk_reads_completed_total{device!~"loop.*"}[$__rate_interval])), 1)', "read"),
+        ('max by (device) (rate(node_disk_write_time_seconds_total{device!~"loop.*"}[$__rate_interval])) / '
+         'clamp_min(max by (device) (rate(node_disk_writes_completed_total{device!~"loop.*"}[$__rate_interval])), 1)', "write")],
         unit="s", fill=15,
         overrides=[ovr_name("read", {"color": fixed(GREEN)}),
                    ovr_name("write", {"color": fixed(ORANGE)})]), 12, 7),
+])
+
+# ─────────────────────── DISK & VOLUME USAGE ───────────────────────
+# Every node_filesystem_* query is wrapped in `max by (mountpoint)`: node-exporter's
+# pod name is part of the series identity, so a reboot or DaemonSet roll splits each
+# filesystem into two series for the length of the query window.
+FS = 'fstype!~"tmpfs|rootfs|ramfs"'
+PVS = 'mountpoint="/var/mnt/local"'
+def fsm(metric, sel=FS, by="mountpoint"):
+    return f"max by ({by}) ({metric}{{{sel}}})"
+
+USED = f"({fsm('node_filesystem_size_bytes')} - {fsm('node_filesystem_avail_bytes')})"
+DAYS_TO_FULL = (
+    f"clamp_max({fsm('node_filesystem_avail_bytes')} / clamp_min(-deriv(({fsm('node_filesystem_avail_bytes')})[6h:5m]), 1e-9) / 86400, 365)")
+days_map = [{"type": "range", "options": {"from": 365, "to": 1e12,
+             "result": {"text": "stable", "color": GREEN, "index": 0}}}]
+days_thr = THR((RED, None), (ORANGE, 7), (AMBER, 30), (GREEN, 90))
+
+L.row("💽 Disk & Volume Usage")
+L.add([
+    (stat("/var Used", [(f"max({fsm('node_filesystem_size_bytes', 'mountpoint=\"/var\"')}) - max({fsm('node_filesystem_avail_bytes', 'mountpoint=\"/var\"')})", "")],
+          unit="bytes", decimals=1, graph="area", textsize=30, color=fixed(BLUE),
+          desc="EPHEMERAL partition: container images, logs, emptyDirs and etcd."), 4, 4),
+    (stat("PV Store Used", [(f"max({fsm('node_filesystem_size_bytes', PVS)}) - max({fsm('node_filesystem_avail_bytes', PVS)})", "")],
+          unit="bytes", decimals=1, graph="area", textsize=30, color=fixed(VIOLET),
+          desc="/var/mnt/local: every local-path PersistentVolume lives here."), 4, 4),
+    (stat("PVC Requested", [("sum(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes))", "")],
+          unit="bytes", decimals=1, graph="none", textsize=30, color=fixed(CYAN),
+          desc="Sum of storage requested by every PVC."), 4, 4),
+    (stat("Requested vs PV Store", [(
+          "100 * sum(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes)) / "
+          f"max({fsm('node_filesystem_size_bytes', PVS)})", "")],
+          unit="percent", decimals=0, graph="none", textsize=30,
+          color={"mode": "thresholds"},
+          thresholds=THR((GREEN, None), (AMBER, 80), (RED, 100)),
+          desc="PVC requests as a share of the PV store's size. local-path does NOT enforce "
+               "PVC sizes, so over 100% is allowed — it means the claims, if they all filled "
+               "up, would not fit on the disk. Watch PV Store Used, not the requests."), 4, 4),
+    (stat("PV Store — Days to Full", [(DAYS_TO_FULL.replace(FS, PVS), "")],
+          unit="d", decimals=1, graph="none", textsize=30, mappings=days_map,
+          color={"mode": "thresholds"}, thresholds=days_thr,
+          desc="Free space divided by the 6h linear trend of free space. 'stable' when the "
+               "filesystem is flat or shrinking. Frigate recordings dominate this until "
+               "retention starts deleting."), 4, 4),
+    (stat("/var — Days to Full", [(DAYS_TO_FULL.replace(FS, 'mountpoint="/var"'), "")],
+          unit="d", decimals=1, graph="none", textsize=30, mappings=days_map,
+          color={"mode": "thresholds"}, thresholds=days_thr,
+          desc="Same projection for the EPHEMERAL partition. Kubelet starts evicting pods "
+               "when it runs low, so this one matters even though nothing is 'stored' here."), 4, 4),
+])
+L.add([
+    (table("Filesystems", [
+        (fsm("node_filesystem_size_bytes", by="mountpoint, device, fstype"), "", {"instant": True, "fmt": "table"}),
+        (USED.replace("by (mountpoint)", "by (mountpoint, device, fstype)"), "", {"instant": True, "fmt": "table"}),
+        (fsm("node_filesystem_avail_bytes", by="mountpoint, device, fstype"), "", {"instant": True, "fmt": "table"}),
+        ("100 * " + USED.replace("by (mountpoint)", "by (mountpoint, device, fstype)") + " / "
+         + fsm("node_filesystem_size_bytes", by="mountpoint, device, fstype"), "", {"instant": True, "fmt": "table"}),
+        ("100 * (1 - " + fsm("node_filesystem_files_free", by="mountpoint, device, fstype") + " / "
+         + fsm("node_filesystem_files", by="mountpoint, device, fstype") + ")", "", {"instant": True, "fmt": "table"})],
+        transformations=merge_tx(
+            {"mountpoint": "Mount", "device": "Device", "fstype": "FS",
+             "Value #A": "Size", "Value #B": "Used", "Value #C": "Free",
+             "Value #D": "Used %", "Value #E": "Inodes %"},
+            index={"mountpoint": 0, "device": 1, "fstype": 2, "Value #A": 3, "Value #B": 4,
+                   "Value #C": 5, "Value #D": 6, "Value #E": 7}),
+        overrides=[ovr_regex("/^(Size|Used|Free)$/", {"unit": "bytes", "decimals": 1}),
+                   ovr_regex("/%$/", {"unit": "percent", "decimals": 1, "max": 100, "min": 0,
+                                      "custom.cellOptions": {"type": "gauge", "mode": "gradient",
+                                                             "valueDisplayMode": "text"},
+                                      "color": {"mode": "continuous-GrYlRd"}}),
+                   ovr_name("FS", {"custom.width": 60}),
+                   ovr_name("Device", {"custom.width": 130})],
+        desc="Every real filesystem on the node."), 12, 6),
+    (bargauge("PVC Requested by Claim", [
+        ("sort_desc(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes))",
+         "{{namespace}}/{{persistentvolumeclaim}}")],
+        unit="bytes", decimals=0, display="gradient", color={"mode": "continuous-BlPu"},
+        desc="Requested size, not usage. local-path volumes are plain directories on "
+             "/var/mnt/local, so the kubelet reports no per-volume usage for them "
+             "(kubelet_volume_stats_* is empty). Actual consumption is only visible for the "
+             "PV store as a whole."), 6, 6),
+    (piechart("Requested Storage by Namespace", [
+        ("sum by (namespace) (max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes))",
+         "{{namespace}}")],
+        unit="bytes"), 6, 6),
+])
+L.add([
+    (ts("Filesystem Used vs Size", [
+        (USED, "used {{mountpoint}}"),
+        (fsm("node_filesystem_size_bytes"), "size {{mountpoint}}")],
+        unit="bytes", fill=20, legend="table", placement="bottom", calcs=["lastNotNull", "max"],
+        overrides=[ovr_regex("/^size /", {"custom.fillOpacity": 0,
+                                         "custom.lineStyle": {"fill": "dash", "dash": [10, 10]}}),
+                   ovr_regex("/\\/var\\/mnt\\/local$/", {"color": fixed(VIOLET)}),
+                   ovr_regex("/ \\/var$/", {"color": fixed(BLUE)})],
+        desc="Dashed line is the filesystem's size; the gap is your headroom."), 8, 8),
+    (ts("Filesystem Growth Rate", [
+        (f"deriv(({USED})[1h:1m]) * 3600", "{{mountpoint}}")],
+        unit="bytes", fill=15, decimals=1, axisLabel="per hour",
+        overrides=[ovr_name("/var/mnt/local", {"color": fixed(VIOLET)}),
+                   ovr_name("/var", {"color": fixed(BLUE)})],
+        desc="Bytes per hour, linear fit over the last hour. Negative means space is being "
+             "freed (log rotation, image GC, recording retention)."), 8, 8),
+    (ts("Inode Usage", [
+        ("100 * (1 - " + fsm("node_filesystem_files_free") + " / " + fsm("node_filesystem_files") + ")",
+         "{{mountpoint}}")],
+        unit="percent", fill=12, decimals=2, minv=0,
+        overrides=[ovr_name("/var/mnt/local", {"color": fixed(VIOLET)}),
+                   ovr_name("/var", {"color": fixed(BLUE)})],
+        desc="A filesystem can be 'full' with free bytes if it runs out of inodes. "
+             "Lots of small files (container layers, recordings segments) drive this."), 8, 8),
+])
+L.add([
+    (ts("Disk Throughput by Device", [
+        ('max by (device) (rate(node_disk_read_bytes_total{device!~"loop.*"}[$__rate_interval]))', "read {{device}}"),
+        ('-max by (device) (rate(node_disk_written_bytes_total{device!~"loop.*"}[$__rate_interval]))', "write {{device}}")],
+        unit="Bps", fill=25,
+        overrides=[ovr_regex("/^read/", {"color": fixed(GREEN)}),
+                   ovr_regex("/^write/", {"color": fixed(ORANGE)})],
+        desc="Write is drawn negative."), 8, 7),
+    (ts("Bytes Written per Day", [
+        ('max by (device) (increase(node_disk_written_bytes_total{device!~"loop.*"}[24h]))', "{{device}}")],
+        unit="bytes", fill=20, color=fixed(ORANGE), decimals=1,
+        desc="Rolling 24h write volume. Useful against the NVMe's TBW endurance rating."), 8, 7),
+    (ts("Container Disk I/O by Namespace", [
+        ('sum by (namespace) (rate(container_fs_writes_bytes_total{' + NS + '}[$__rate_interval]))', "write {{namespace}}"),
+        ('-sum by (namespace) (rate(container_fs_reads_bytes_total{' + NS + '}[$__rate_interval]))', "read {{namespace}}")],
+        unit="Bps", fill=25, legend="table", placement="right", calcs=["mean", "max"],
+        desc="Which workloads are hitting the disk. Read is drawn negative."), 8, 7),
 ])
 
 # ─────────────────────── OBSERVABILITY ───────────────────────
@@ -843,7 +972,7 @@ L.add([
 ])
 L.add([
     (ts("Scrape Duration by Job", [
-        ("scrape_duration_seconds", "{{job}}")],
+        ("max by (job) (scrape_duration_seconds)", "{{job}}")],
         unit="s", fill=5, width=1, legend="table", placement="right",
         calcs=["mean", "max"]), 12, 7),
     (ts("VictoriaMetrics Ingestion", [

@@ -137,7 +137,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "kube_node_info",
+          "expr": "max by (kubelet_version) (kube_node_info)",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -207,7 +207,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_time_seconds - node_boot_time_seconds",
+          "expr": "max(node_time_seconds - node_boot_time_seconds)",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -498,7 +498,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
+          "expr": "100 * (1 - max(node_memory_MemAvailable_bytes) / max(node_memory_MemTotal_bytes))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -739,7 +739,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
+          "expr": "100 * (1 - max(node_memory_MemAvailable_bytes) / max(node_memory_MemTotal_bytes))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -820,7 +820,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 - 100 * node_filesystem_avail_bytes{mountpoint=\"/var\"} / node_filesystem_size_bytes{mountpoint=\"/var\"}",
+          "expr": "100 - 100 * max(node_filesystem_avail_bytes{mountpoint=\"/var\"}) / max(node_filesystem_size_bytes{mountpoint=\"/var\"})",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -901,7 +901,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 - 100 * node_filesystem_avail_bytes{mountpoint=\"/var/mnt/local\"} / node_filesystem_size_bytes{mountpoint=\"/var/mnt/local\"}",
+          "expr": "100 - 100 * max(node_filesystem_avail_bytes{mountpoint=\"/var/mnt/local\"}) / max(node_filesystem_size_bytes{mountpoint=\"/var/mnt/local\"})",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -1252,7 +1252,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes",
+          "expr": "max(node_memory_MemTotal_bytes) - max(node_memory_MemAvailable_bytes)",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -1264,7 +1264,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_memory_Cached_bytes",
+          "expr": "max(node_memory_Cached_bytes)",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -1276,7 +1276,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_memory_Buffers_bytes",
+          "expr": "max(node_memory_Buffers_bytes)",
           "refId": "C",
           "range": true,
           "instant": false,
@@ -1288,7 +1288,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_memory_MemFree_bytes",
+          "expr": "max(node_memory_MemFree_bytes)",
           "refId": "D",
           "range": true,
           "instant": false,
@@ -1443,7 +1443,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_load1",
+          "expr": "max(node_load1)",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -1455,7 +1455,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_load5",
+          "expr": "max(node_load5)",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -1467,7 +1467,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_load15",
+          "expr": "max(node_load15)",
           "refId": "C",
           "range": true,
           "instant": false,
@@ -1960,7 +1960,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval]))",
+          "expr": "100 * (1 - max by (cpu) (rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval])))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -2032,7 +2032,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval]))",
+          "expr": "100 * (1 - max by (cpu) (rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval])))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -2127,7 +2127,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_hwmon_temp_celsius{chip=~\"platform_coretemp.*\"} * 9 / 5 + 32",
+          "expr": "max by (sensor) (node_hwmon_temp_celsius{chip=~\"platform_coretemp.*\"}) * 9 / 5 + 32",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -2139,7 +2139,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_hwmon_temp_celsius{chip=~\"nvme.*\"} * 9 / 5 + 32",
+          "expr": "max by (sensor) (node_hwmon_temp_celsius{chip=~\"nvme.*\"}) * 9 / 5 + 32",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -2265,7 +2265,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_pressure_cpu_waiting_seconds_total[$__rate_interval])",
+          "expr": "max(rate(node_pressure_cpu_waiting_seconds_total[$__rate_interval]))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -2277,7 +2277,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_pressure_memory_waiting_seconds_total[$__rate_interval])",
+          "expr": "max(rate(node_pressure_memory_waiting_seconds_total[$__rate_interval]))",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -2289,7 +2289,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_pressure_io_waiting_seconds_total[$__rate_interval])",
+          "expr": "max(rate(node_pressure_io_waiting_seconds_total[$__rate_interval]))",
           "refId": "C",
           "range": true,
           "instant": false,
@@ -2695,7 +2695,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_disk_io_time_seconds_total{device!~\"loop.*\"}[$__rate_interval])",
+          "expr": "max by (device) (rate(node_disk_io_time_seconds_total{device!~\"loop.*\"}[$__rate_interval]))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -2707,7 +2707,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_disk_io_now{device!~\"loop.*\"}",
+          "expr": "max by (device) (node_disk_io_now{device!~\"loop.*\"})",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -2822,7 +2822,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 - 100 * node_filesystem_avail_bytes{fstype!~\"tmpfs|rootfs|ramfs\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|rootfs|ramfs\"}",
+          "expr": "100 - 100 * max by (mountpoint) (node_filesystem_avail_bytes{fstype!~\"tmpfs|rootfs|ramfs\"}) / max by (mountpoint) (node_filesystem_size_bytes{fstype!~\"tmpfs|rootfs|ramfs\"})",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -2894,7 +2894,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_sockstat_TCP_inuse",
+          "expr": "max(node_sockstat_TCP_inuse)",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -2906,7 +2906,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_sockstat_TCP_tw",
+          "expr": "max(node_sockstat_TCP_tw)",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -2918,7 +2918,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_filefd_allocated",
+          "expr": "max(node_filefd_allocated)",
           "refId": "C",
           "range": true,
           "instant": false,
@@ -2930,7 +2930,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_nf_conntrack_entries",
+          "expr": "max(node_nf_conntrack_entries)",
           "refId": "D",
           "range": true,
           "instant": false,
@@ -3081,7 +3081,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_context_switches_total[$__rate_interval])",
+          "expr": "max(rate(node_context_switches_total[$__rate_interval]))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -3093,7 +3093,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_intr_total[$__rate_interval])",
+          "expr": "max(rate(node_intr_total[$__rate_interval]))",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -3105,7 +3105,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_vmstat_pgmajfault[$__rate_interval])",
+          "expr": "max(rate(node_vmstat_pgmajfault[$__rate_interval]))",
           "refId": "C",
           "range": true,
           "instant": false,
@@ -5780,7 +5780,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "apiserver_current_inflight_requests",
+          "expr": "max by (request_kind) (apiserver_current_inflight_requests)",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -6645,7 +6645,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_network_receive_bytes_total{device!~\"lo|veth.*|cali.*|bond.*|dummy.*|ip6tnl.*|sit.*|teql.*|gre.*|tunl.*|erspan.*\"}[$__rate_interval]) * 8",
+          "expr": "max by (device) (rate(node_network_receive_bytes_total{device!~\"lo|veth.*|cali.*|bond.*|dummy.*|ip6tnl.*|sit.*|teql.*|gre.*|tunl.*|erspan.*\"}[$__rate_interval])) * 8",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -6657,7 +6657,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "-rate(node_network_transmit_bytes_total{device!~\"lo|veth.*|cali.*|bond.*|dummy.*|ip6tnl.*|sit.*|teql.*|gre.*|tunl.*|erspan.*\"}[$__rate_interval]) * 8",
+          "expr": "-max by (device) (rate(node_network_transmit_bytes_total{device!~\"lo|veth.*|cali.*|bond.*|dummy.*|ip6tnl.*|sit.*|teql.*|gre.*|tunl.*|erspan.*\"}[$__rate_interval])) * 8",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -7191,7 +7191,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 * node_nf_conntrack_entries / node_nf_conntrack_entries_limit",
+          "expr": "100 * max(node_nf_conntrack_entries) / max(node_nf_conntrack_entries_limit)",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -7831,7 +7831,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_filesystem_avail_bytes{fstype!~\"tmpfs|rootfs|ramfs\"}",
+          "expr": "max by (mountpoint) (node_filesystem_avail_bytes{fstype!~\"tmpfs|rootfs|ramfs\"})",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -7923,7 +7923,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_disk_read_time_seconds_total{device!~\"loop.*\"}[$__rate_interval]) / clamp_min(rate(node_disk_reads_completed_total{device!~\"loop.*\"}[$__rate_interval]), 1)",
+          "expr": "max by (device) (rate(node_disk_read_time_seconds_total{device!~\"loop.*\"}[$__rate_interval])) / clamp_min(max by (device) (rate(node_disk_reads_completed_total{device!~\"loop.*\"}[$__rate_interval])), 1)",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -7935,7 +7935,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_disk_write_time_seconds_total{device!~\"loop.*\"}[$__rate_interval]) / clamp_min(rate(node_disk_writes_completed_total{device!~\"loop.*\"}[$__rate_interval]), 1)",
+          "expr": "max by (device) (rate(node_disk_write_time_seconds_total{device!~\"loop.*\"}[$__rate_interval])) / clamp_min(max by (device) (rate(node_disk_writes_completed_total{device!~\"loop.*\"}[$__rate_interval])), 1)",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -8044,7 +8044,7 @@
     },
     {
       "type": "row",
-      "title": "\ud83d\udd2d Observability Health",
+      "title": "\ud83d\udcbd Disk & Volume Usage",
       "id": 75,
       "collapsed": false,
       "gridPos": {
@@ -8057,6 +8057,1652 @@
     },
     {
       "id": 76,
+      "type": "stat",
+      "title": "/var Used",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(max by (mountpoint) (node_filesystem_size_bytes{mountpoint=\"/var\"})) - max(max by (mountpoint) (node_filesystem_avail_bytes{mountpoint=\"/var\"}))",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#60A5FA"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 30,
+          "titleSize": 13
+        }
+      },
+      "description": "EPHEMERAL partition: container images, logs, emptyDirs and etcd.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 180
+      }
+    },
+    {
+      "id": 77,
+      "type": "stat",
+      "title": "PV Store Used",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(max by (mountpoint) (node_filesystem_size_bytes{mountpoint=\"/var/mnt/local\"})) - max(max by (mountpoint) (node_filesystem_avail_bytes{mountpoint=\"/var/mnt/local\"}))",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#8B7CFF"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 30,
+          "titleSize": 13
+        }
+      },
+      "description": "/var/mnt/local: every local-path PersistentVolume lives here.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 180
+      }
+    },
+    {
+      "id": 78,
+      "type": "stat",
+      "title": "PVC Requested",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sum(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes))",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#22D3EE"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 30,
+          "titleSize": 13
+        }
+      },
+      "description": "Sum of storage requested by every PVC.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 180
+      }
+    },
+    {
+      "id": 79,
+      "type": "stat",
+      "title": "Requested vs PV Store",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes)) / max(max by (mountpoint) (node_filesystem_size_bytes{mountpoint=\"/var/mnt/local\"}))",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#34D399",
+                "value": null
+              },
+              {
+                "color": "#FBBF24",
+                "value": 80
+              },
+              {
+                "color": "#F87171",
+                "value": 100
+              }
+            ]
+          },
+          "unit": "percent",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 30,
+          "titleSize": 13
+        }
+      },
+      "description": "PVC requests as a share of the PV store's size. local-path does NOT enforce PVC sizes, so over 100% is allowed \u2014 it means the claims, if they all filled up, would not fit on the disk. Watch PV Store Used, not the requests.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 180
+      }
+    },
+    {
+      "id": 80,
+      "type": "stat",
+      "title": "PV Store \u2014 Days to Full",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "clamp_max(max by (mountpoint) (node_filesystem_avail_bytes{mountpoint=\"/var/mnt/local\"}) / clamp_min(-deriv((max by (mountpoint) (node_filesystem_avail_bytes{mountpoint=\"/var/mnt/local\"}))[6h:5m]), 1e-9) / 86400, 365)",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": 365,
+                "to": 1000000000000.0,
+                "result": {
+                  "text": "stable",
+                  "color": "#34D399",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F87171",
+                "value": null
+              },
+              {
+                "color": "#FB923C",
+                "value": 7
+              },
+              {
+                "color": "#FBBF24",
+                "value": 30
+              },
+              {
+                "color": "#34D399",
+                "value": 90
+              }
+            ]
+          },
+          "unit": "d",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 30,
+          "titleSize": 13
+        }
+      },
+      "description": "Free space divided by the 6h linear trend of free space. 'stable' when the filesystem is flat or shrinking. Frigate recordings dominate this until retention starts deleting.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 180
+      }
+    },
+    {
+      "id": 81,
+      "type": "stat",
+      "title": "/var \u2014 Days to Full",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "clamp_max(max by (mountpoint) (node_filesystem_avail_bytes{mountpoint=\"/var\"}) / clamp_min(-deriv((max by (mountpoint) (node_filesystem_avail_bytes{mountpoint=\"/var\"}))[6h:5m]), 1e-9) / 86400, 365)",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": 365,
+                "to": 1000000000000.0,
+                "result": {
+                  "text": "stable",
+                  "color": "#34D399",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F87171",
+                "value": null
+              },
+              {
+                "color": "#FB923C",
+                "value": 7
+              },
+              {
+                "color": "#FBBF24",
+                "value": 30
+              },
+              {
+                "color": "#34D399",
+                "value": 90
+              }
+            ]
+          },
+          "unit": "d",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 30,
+          "titleSize": 13
+        }
+      },
+      "description": "Same projection for the EPHEMERAL partition. Kubelet starts evicting pods when it runs low, so this one matters even though nothing is 'stored' here.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 180
+      }
+    },
+    {
+      "id": 82,
+      "type": "table",
+      "title": "Filesystems",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max by (mountpoint, device, fstype) (node_filesystem_size_bytes{fstype!~\"tmpfs|rootfs|ramfs\"})",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "legendFormat": "",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "(max by (mountpoint, device, fstype) (node_filesystem_size_bytes{fstype!~\"tmpfs|rootfs|ramfs\"}) - max by (mountpoint, device, fstype) (node_filesystem_avail_bytes{fstype!~\"tmpfs|rootfs|ramfs\"}))",
+          "refId": "B",
+          "range": false,
+          "instant": true,
+          "legendFormat": "",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max by (mountpoint, device, fstype) (node_filesystem_avail_bytes{fstype!~\"tmpfs|rootfs|ramfs\"})",
+          "refId": "C",
+          "range": false,
+          "instant": true,
+          "legendFormat": "",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "100 * (max by (mountpoint, device, fstype) (node_filesystem_size_bytes{fstype!~\"tmpfs|rootfs|ramfs\"}) - max by (mountpoint, device, fstype) (node_filesystem_avail_bytes{fstype!~\"tmpfs|rootfs|ramfs\"})) / max by (mountpoint, device, fstype) (node_filesystem_size_bytes{fstype!~\"tmpfs|rootfs|ramfs\"})",
+          "refId": "D",
+          "range": false,
+          "instant": true,
+          "legendFormat": "",
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "100 * (1 - max by (mountpoint, device, fstype) (node_filesystem_files_free{fstype!~\"tmpfs|rootfs|ramfs\"}) / max by (mountpoint, device, fstype) (node_filesystem_files{fstype!~\"tmpfs|rootfs|ramfs\"}))",
+          "refId": "E",
+          "range": false,
+          "instant": true,
+          "legendFormat": "",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^(Size|Used|Free)$/"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/%$/"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-GrYlRd"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "FS"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Device"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        }
+      },
+      "description": "Every real filesystem on the node.",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "instance": true,
+              "cluster": true,
+              "k8s_cluster_name": true,
+              "source": true
+            },
+            "renameByName": {},
+            "indexByName": {}
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "renameByName": {
+              "mountpoint": "Mount",
+              "device": "Device",
+              "fstype": "FS",
+              "Value #A": "Size",
+              "Value #B": "Used",
+              "Value #C": "Free",
+              "Value #D": "Used %",
+              "Value #E": "Inodes %"
+            },
+            "indexByName": {
+              "mountpoint": 0,
+              "device": 1,
+              "fstype": 2,
+              "Value #A": 3,
+              "Value #B": 4,
+              "Value #C": 5,
+              "Value #D": 6,
+              "Value #E": 7
+            }
+          }
+        }
+      ],
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 184
+      }
+    },
+    {
+      "id": 83,
+      "type": "bargauge",
+      "title": "PVC Requested by Claim",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sort_desc(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes))",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "continuous-BlPu"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bytes",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "auto",
+        "sizing": "auto",
+        "minVizWidth": 8,
+        "minVizHeight": 16,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 14,
+          "titleSize": 12
+        }
+      },
+      "description": "Requested size, not usage. local-path volumes are plain directories on /var/mnt/local, so the kubelet reports no per-volume usage for them (kubelet_volume_stats_* is empty). Actual consumption is only visible for the PV store as a whole.",
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 12,
+        "y": 184
+      }
+    },
+    {
+      "id": 84,
+      "type": "piechart",
+      "title": "Requested Storage by Namespace",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sum by (namespace) (max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes))",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{namespace}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bytes",
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "pieType": "donut",
+        "displayLabels": [
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value"
+          ]
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 18,
+        "y": 184
+      }
+    },
+    {
+      "id": 85,
+      "type": "timeseries",
+      "title": "Filesystem Used vs Size",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "(max by (mountpoint) (node_filesystem_size_bytes{fstype!~\"tmpfs|rootfs|ramfs\"}) - max by (mountpoint) (node_filesystem_avail_bytes{fstype!~\"tmpfs|rootfs|ramfs\"}))",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "used {{mountpoint}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max by (mountpoint) (node_filesystem_size_bytes{fstype!~\"tmpfs|rootfs|ramfs\"})",
+          "refId": "B",
+          "range": true,
+          "instant": false,
+          "legendFormat": "size {{mountpoint}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^size /"
+            },
+            "properties": [
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/\\/var\\/mnt\\/local$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8B7CFF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/ \\/var$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#60A5FA"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "description": "Dashed line is the filesystem's size; the gap is your headroom.",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 190
+      }
+    },
+    {
+      "id": 86,
+      "type": "timeseries",
+      "title": "Filesystem Growth Rate",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "deriv(((max by (mountpoint) (node_filesystem_size_bytes{fstype!~\"tmpfs|rootfs|ramfs\"}) - max by (mountpoint) (node_filesystem_avail_bytes{fstype!~\"tmpfs|rootfs|ramfs\"})))[1h:1m]) * 3600",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{mountpoint}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bytes",
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "axisLabel": "per hour"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/var/mnt/local"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8B7CFF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/var"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#60A5FA"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "description": "Bytes per hour, linear fit over the last hour. Negative means space is being freed (log rotation, image GC, recording retention).",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 190
+      }
+    },
+    {
+      "id": 87,
+      "type": "timeseries",
+      "title": "Inode Usage",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "100 * (1 - max by (mountpoint) (node_filesystem_files_free{fstype!~\"tmpfs|rootfs|ramfs\"}) / max by (mountpoint) (node_filesystem_files{fstype!~\"tmpfs|rootfs|ramfs\"}))",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{mountpoint}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent",
+          "decimals": 2,
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/var/mnt/local"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8B7CFF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/var"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#60A5FA"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "description": "A filesystem can be 'full' with free bytes if it runs out of inodes. Lots of small files (container layers, recordings segments) drive this.",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 190
+      }
+    },
+    {
+      "id": 88,
+      "type": "timeseries",
+      "title": "Disk Throughput by Device",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max by (device) (rate(node_disk_read_bytes_total{device!~\"loop.*\"}[$__rate_interval]))",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "read {{device}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "-max by (device) (rate(node_disk_written_bytes_total{device!~\"loop.*\"}[$__rate_interval]))",
+          "refId": "B",
+          "range": true,
+          "instant": false,
+          "legendFormat": "write {{device}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "Bps",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 25,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^read/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#34D399"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^write/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FB923C"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "description": "Write is drawn negative.",
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 0,
+        "y": 198
+      }
+    },
+    {
+      "id": 89,
+      "type": "timeseries",
+      "title": "Bytes Written per Day",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max by (device) (increase(node_disk_written_bytes_total{device!~\"loop.*\"}[24h]))",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{device}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#FB923C"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bytes",
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "description": "Rolling 24h write volume. Useful against the NVMe's TBW endurance rating.",
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 8,
+        "y": 198
+      }
+    },
+    {
+      "id": 90,
+      "type": "timeseries",
+      "title": "Container Disk I/O by Namespace",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sum by (namespace) (rate(container_fs_writes_bytes_total{namespace=~\"$namespace\"}[$__rate_interval]))",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "write {{namespace}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "-sum by (namespace) (rate(container_fs_reads_bytes_total{namespace=~\"$namespace\"}[$__rate_interval]))",
+          "refId": "B",
+          "range": true,
+          "instant": false,
+          "legendFormat": "read {{namespace}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "Bps",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 25,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "description": "Which workloads are hitting the disk. Read is drawn negative.",
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 16,
+        "y": 198
+      }
+    },
+    {
+      "type": "row",
+      "title": "\ud83d\udd2d Observability Health",
+      "id": 91,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 205
+      },
+      "panels": []
+    },
+    {
+      "id": 92,
       "type": "state-timeline",
       "title": "Scrape Target Health",
       "datasource": {
@@ -8147,11 +9793,11 @@
         "h": 16,
         "w": 24,
         "x": 0,
-        "y": 180
+        "y": 206
       }
     },
     {
-      "id": 77,
+      "id": 93,
       "type": "timeseries",
       "title": "Scrape Duration by Job",
       "datasource": {
@@ -8165,7 +9811,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "scrape_duration_seconds",
+          "expr": "max by (job) (scrape_duration_seconds)",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -8241,11 +9887,11 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 196
+        "y": 222
       }
     },
     {
-      "id": 78,
+      "id": 94,
       "type": "timeseries",
       "title": "VictoriaMetrics Ingestion",
       "datasource": {
@@ -8378,7 +10024,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 196
+        "y": 222
       }
     }
   ],

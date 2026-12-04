@@ -7,3 +7,8 @@ spec:
   destination: {server: https://kubernetes.default.svc, namespace: home}
   syncPolicy:
     automated: {prune: true, selfHeal: true}
+    # ServerSideApply because the dashboards ConfigMap outgrew client-side apply: the
+    # kubectl.kubernetes.io/last-applied-configuration annotation holds a JSON-escaped copy
+    # of the whole object and is capped at 256 KiB, and talos-k8s-cluster.json alone is
+    # ~280 KB escaped. Client-side sync fails with "metadata.annotations: Too long".
+    syncOptions: [ServerSideApply=true]
