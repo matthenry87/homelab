@@ -6,8 +6,9 @@
 
 **A single Lenovo ThinkCentre, running the house.**
 
-Every object in this cluster is declared in this repository and applied by Argo CD.
-Nothing here is configured by hand — `selfHeal` would revert it before morning.
+One repository, three reconcilers — Talos owns the node, Argo CD owns everything
+inside the cluster, Terraform owns everything at the edge.
+Whatever is not committed here does not survive.
 
 <br/>
 
@@ -119,25 +120,44 @@ flowchart LR
     argo -->|"sync · prune · selfHeal"| node["talos-m920q<br/>20 Applications"]
     tf -->|"Cloudflare API"| edge["DNS · tunnel ingress · Access"]
     edge -.->|"cloudflared"| node
+    main -.->|"talosctl apply-config<br/>by hand"| node
 ```
 
-There is one rule, and everything else follows from it. Every Application runs
-with `syncPolicy: {automated: {prune: true, selfHeal: true}}`, so `selfHeal`
-reverts a `kubectl apply`, `edit` or `scale` within minutes and `prune` deletes
-anything created outside git. **A fix that is not committed is not a fix.**
+Three layers, three owners, and the same rule enforced three different ways:
+
+- **Argo CD**, for everything inside the cluster. Every Application runs with
+  `syncPolicy: {automated: {prune: true, selfHeal: true}}`, so `selfHeal`
+  reverts a `kubectl apply`, `edit` or `scale` within minutes and `prune`
+  deletes anything created outside git.
+- **Terraform**, for everything at Cloudflare — all DNS in the zone, the
+  tunnel's ingress list, the Access policies. `apply` *replaces* that ingress
+  list rather than merging into it, which makes the Zero Trust dashboard
+  effectively read-only for this tunnel: a hostname added by clicking is gone
+  at the next merge.
+- **Talos**, for the node. [`talos/gen.sh`](talos/gen.sh) renders the machine
+  config from [`talos/patches/`](talos/patches/) every time, so the rendered
+  output is disposable and an edit to it does not survive the next run.
+
+**A fix that is not committed is not a fix.**
 
 Conventions, and the traps that have already cost hours, live in
 **[AGENTS.md](AGENTS.md)** — written for coding agents and equally for a human
 doing the same work.
 
-Exactly one thing is ever applied by hand, once, on a fresh cluster:
+Two things are applied by hand, and only when building the node from scratch —
+the machine config `gen.sh` renders, with `talosctl apply-config`, and then the
+app-of-apps:
 
 ```sh
-kubectl apply -f argocd/root.yaml   # the app-of-apps; it pulls in the other 20
+kubectl apply -f argocd/root.yaml   # pulls in the other 20 Applications
 ```
 
 Argo CD reads this repository over SSH with a read-only deploy key, so a public
 repo and a private cluster are not in tension.
+
+[`terraform/aws-ci/`](terraform/aws-ci/) is applied from a laptop too, on
+purpose: it defines the roles CI assumes, so CI must not be in a position to
+grant itself more.
 
 ## The machine
 
@@ -205,7 +225,7 @@ editor, and CI applies it on merge. Two deliberate asymmetries are worth knowing
 talos/            Image Factory schematic, config patches, gen.sh
   patches/        the multi-document Talos 1.14 config, one concern per file
 argocd/
-  root.yaml       the only thing applied by hand, ever (once, at bootstrap)
+  root.yaml       the app-of-apps, applied once by hand at bootstrap
   apps/           20 Applications — Helm charts and the paths below
 apps/             one directory per workload, kustomize + SealedSecrets
 terraform/
@@ -309,5 +329,5 @@ Open follow-ups:
 
 <div align="center">
 <br/>
-<sub>One node, no hand-applied YAML, and a git log that explains why.</sub>
+<sub>One node, three reconcilers, and a git log that explains why.</sub>
 </div>
