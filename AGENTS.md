@@ -71,6 +71,17 @@ together. Read `terraform/cloudflare/README.md` first — especially:
 The `main` ruleset requires a pull request, allows squash merges only, and
 blocks force pushes and branch deletion. Push a branch and open a PR.
 
+**A stacked PR must be retargeted BEFORE it is merged.** GitHub only
+auto-retargets a child PR when the base branch is deleted, and the ruleset
+blocks deletion - so after the parent merges, the child still points at the
+parent's branch. Merging it then squashes onto that feature branch instead of
+`main`, and **nothing fails**: the PR says MERGED, the branch moves, and
+`main` is untouched. Terraform CI applies on push to `main`, so a tfvars change
+merged this way is silently never applied - which happened to the Home
+Assistant tunnel flip (#29) on 2026-12-06 and was only caught by looking at the
+live mapping. Run `gh pr edit <n> --base main` the moment the parent merges,
+and check `git log origin/main` for the commit before believing it shipped.
+
 ## Gotchas that have already cost hours
 
 | Thing | Trap |
