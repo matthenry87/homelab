@@ -62,19 +62,38 @@ LABELS = ("Router/service labels are named by the Gateway API provider: "
           "httproute-<ns>-<route>-gw-traefik-traefik-gateway-ep-<listener>-0-<hash>"
           "@kubernetesgateway. Verified live 2026-12-06.")
 
-# Home Assistant is excluded from every LATENCY panel, and only from those.
+# Every LATENCY panel computes its quantile over the EXPLICIT buckets only - le!="+Inf".
+# That, and not a list of route names, is what keeps a websocket out of them.
 #
-# Its frontend is one long-lived websocket, which Traefik records as a single request whose
-# duration is the entire session - hours. That lands in the +Inf bucket and drags any
-# quantile computed over it to a number that describes nothing. Request RATE still counts
-# it, because one connection per session is an honest thing to plot.
+# Traefik observes a duration when the request COMPLETES, so a browser tab held open for an
+# hour arrives as one observation of ~3600s at the moment it closes. Measured here against
+# live VictoriaMetrics on 2026-12-06: Grafana's route had 458 requests, a _sum of 3649s and
+# exactly ONE observation past 10s - its own Live websocket - while all of Home Assistant
+# summed to 14s.
 #
-# This is also why the hero p95 below uses the ROUTER histogram rather than the entrypoint
-# one: traefik_entrypoint_request_duration_seconds carries no router label, so there is no
-# way to take the websocket out of it. The difference between the two is requests that
-# matched no route (bare-IP 404s), which have no latency worth reporting anyway.
-NO_WS = 'router!~"httproute-home-home-assistant-.*"'
-JW = f'{J}, {NO_WS}'
+# A single observation like that does not move a p95 by itself: 1 in 460 is 0.2%, and
+# Grafana's p95 reads 0.08s with it in the data. The real failure mode is narrower - a
+# rate() window where socket closures are a large share of the completions, i.e. a quiet
+# night when the always-open Home Assistant tab finally closes, which sends the quantile to
+# hours. An earlier version of this file excluded HA's router by name; that was aimed at the
+# wrong route (Grafana is the one holding an hour-long socket) and overstated the effect.
+#
+# Dropping the +Inf bucket removes those observations from the quantile outright: a request
+# longer than the top bucket appears in no explicit bucket, so it leaves the denominator
+# with it. The panels then read "p95 among requests that finished inside the top bucket",
+# for every route, with nothing to maintain when routes come and go. The tail is not hidden
+# either - "Requests past the top bucket" below counts exactly what this drops.
+#
+# CAVEAT, and the reason this is commented at length: it works because VictoriaMetrics
+# tolerates a histogram that is not +Inf-terminated. Prometheus's own histogram_quantile
+# returns NaN without that bucket, so this query does not port to a Prometheus datasource.
+# Verified on VM: 0.0804s over explicit buckets vs 0.0834s including +Inf.
+JB = f'{J}, le!="+Inf"'
+
+# The top explicit bucket AS A LABEL VALUE, for the panel that counts what the quantiles
+# drop. It is "10.0", not "10": the series are stored with the trailing .0 and `le="10"`
+# matches nothing at all (same for 1.0 and 5.0, while 2.5 and 0.005 keep their spelling).
+TOP = "10.0"
 
 lat_thr = THR(("#34D399", None), ("#FBBF24", 0.3), ("#FB923C", 1.0), ("#F87171", 2.5))
 err_thr = THR(("#34D399", None), ("#FBBF24", 1), ("#F87171", 5))
@@ -102,14 +121,17 @@ L.add([
                "behaviour, not a fault."), 3, 4),
 
     (stat("p95 LATENCY", [(f'histogram_quantile(0.95, sum by (le) '
-                           f'(rate(traefik_router_request_duration_seconds_bucket{{{JW}}}[{RI}])))', "")],
+                           f'(rate(traefik_router_request_duration_seconds_bucket{{{JB}}}[{RI}])))', "")],
           unit="s", decimals=3, graph="area", colormode="value", thresholds=lat_thr,
           color={"mode": "thresholds"}, textsize=26, novalue="—",
-          desc="Time Traefik spent on a routed request. Buckets are set explicitly in "
-               "apps/traefik/values.yaml - Traefik's four defaults (0.1/0.3/1.2/5.0) are "
-               "too coarse for a quantile to mean anything. Home Assistant's route is "
-               "excluded: its websocket is one request that lasts the whole session, which "
-               "would put this number in the hours."), 3, 4),
+          desc="p95 among requests that finished inside the top bucket (10s). Buckets are "
+               "set explicitly in apps/traefik/values.yaml - Traefik's four defaults "
+               "(0.1/0.3/1.2/5.0) are too coarse for a quantile to mean anything. Anything "
+               "longer than 10s is counted in 'Requests past the top bucket' instead of "
+               "distorting this; that is mostly websockets, which Traefik times as one "
+               "request lasting the whole session. The router histogram is used rather than "
+               "the entrypoint one because only it can be split per route; the difference "
+               "is requests that matched no route (bare-IP 404s)."), 3, 4),
 
     (stat("BACKENDS UP", [(f'sum(traefik_service_server_up{{{J}}})', "")],
           decimals=0, graph="none", colormode="value", textsize=26, novalue="—",
@@ -163,14 +185,33 @@ L.add([
              "only see that something on :443 was busy, not what. " + LABELS), 12, 8),
 
     (ts("p95 latency by route", [(f'histogram_quantile(0.95, sum by (le, router) '
-                                  f'(rate(traefik_router_request_duration_seconds_bucket{{{JW}}}[{RI}])))',
+                                  f'(rate(traefik_router_request_duration_seconds_bucket{{{JB}}}[{RI}])))',
                                  "{{router}}")],
         unit="s", novalue=PENDING, thresholds=lat_thr,
-        desc="Per-route p95. Grafana is normally the slow one here because a dashboard "
-             "load fans out into datasource queries; that is the case where the trace for "
-             "the same request tells you which query, and this panel only tells you that "
-             "it happened. Home Assistant is absent on purpose - see NO_WS in "
-             "build_traefik.py. " + LABELS), 12, 8),
+        desc="Per-route p95, over requests that finished inside 10s. Grafana is usually the "
+             "slow one, and the reason is worth knowing: part of it is a dashboard load "
+             "fanning out into datasource queries, which is the case where the trace for "
+             "the same request tells you WHICH query - but part of it is Grafana Live's "
+             "websocket, which is why the +Inf bucket is dropped here (see JB in "
+             "build_traefik.py) rather than any route being singled out. " + LABELS), 12, 8),
+])
+
+L.add([
+    (bargauge("Requests past the top bucket (since Traefik started)",
+              [(f'sum by (router) (traefik_router_request_duration_seconds_bucket{{{J}, le="+Inf"}}) '
+                f'- sum by (router) (traefik_router_request_duration_seconds_bucket{{{J}, le="{TOP}"}})',
+                "{{router}}")],
+              decimals=0, novalue="0", color=fixed(BLUE), maxheight=6,
+              desc="What the latency panels above leave out: requests that took longer than "
+                   "the 10s top bucket. A websocket session lands here when it closes, so a "
+                   "number roughly equal to the day's browser tabs is the expected reading, "
+                   "not a fault - Grafana Live and Home Assistant's frontend both hold one "
+                   "open. It earns its place as the check that the exclusion is hiding only "
+                   "sockets: a count climbing on a route nobody is sitting on means real "
+                   "requests are running past 10s, and the trace for one of them will say "
+                   "why. Plain counter values, not increase() - the series are hours old and "
+                   "extrapolation over 24h inflated this by 100x - so it resets whenever the "
+                   "Traefik pod restarts. " + LABELS), 24, 5),
 ])
 
 L.add([
