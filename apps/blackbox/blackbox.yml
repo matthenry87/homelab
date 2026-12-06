@@ -35,11 +35,17 @@ modules:
 
   # Asks a resolver for a name it must know. Catches "DNS is answering but wrong",
   # which an ICMP probe of the same box cannot see.
+  #
+  # NOT the apex: matthenry87.com has no A record, because Terraform publishes
+  # subdomains only. Querying it returns NOERROR with zero answer RRs, and the
+  # validation below then fails every probe ("fail_if_not_matches_regexp specified
+  # but no RRs returned"). A published hostname also exercises more of the path:
+  # the resolver, Cloudflare's authoritative DNS, and this zone's own records.
   dns_a:
     prober: dns
     timeout: 5s
     dns:
-      query_name: matthenry87.com
+      query_name: ha.matthenry87.com
       query_type: A
       preferred_ip_protocol: ip4
       ip_protocol_fallback: false
