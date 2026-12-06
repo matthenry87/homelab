@@ -198,7 +198,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(traefik_entrypoint_request_duration_seconds_bucket{job=~\".*traefik.*\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(traefik_router_request_duration_seconds_bucket{job=~\".*traefik.*\", router!~\"httproute-home-home-assistant-.*\"}[$__rate_interval])))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -259,7 +259,7 @@
           "titleSize": 13
         }
       },
-      "description": "Time Traefik spent on a request, across all entrypoints. Buckets are set explicitly in apps/traefik/values.yaml - Traefik's four defaults (0.1/0.3/1.2/5.0) are too coarse for a quantile to mean anything.",
+      "description": "Time Traefik spent on a routed request. Buckets are set explicitly in apps/traefik/values.yaml - Traefik's four defaults (0.1/0.3/1.2/5.0) are too coarse for a quantile to mean anything. Home Assistant's route is excluded: its websocket is one request that lasts the whole session, which would put this number in the hours.",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -331,7 +331,7 @@
           "titleSize": 13
         }
       },
-      "description": "Backend servers Traefik believes are healthy, one per Service endpoint behind an HTTPRoute. Should equal the number of routes while every app has a single replica. Router/service label VALUES are unverified until the first sync - the Gateway API provider names them itself. See the module docstring.",
+      "description": "Backend servers Traefik believes are healthy, one per Service endpoint behind an HTTPRoute. Should equal the number of routes while every app has a single replica. Router/service labels are named by the Gateway API provider: httproute-<ns>-<route>-gw-traefik-traefik-gateway-ep-<listener>-0-<hash>@kubernetesgateway. Verified live 2026-12-06.",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -740,7 +740,7 @@
           "maxHeight": 600
         }
       },
-      "description": "Router labels come from the HTTPRoutes, so this is the per-app split: Argo CD, Grafana and Frigate. This is the panel that justifies turning on addRoutersLabels, which Traefik leaves off by default - without it you can only see that something on :443 was busy, not what. Router/service label VALUES are unverified until the first sync - the Gateway API provider names them itself. See the module docstring.",
+      "description": "Router labels come from the HTTPRoutes, so this is the per-app split: Argo CD, Grafana and Frigate. This is the panel that justifies turning on addRoutersLabels, which Traefik leaves off by default - without it you can only see that something on :443 was busy, not what. Router/service labels are named by the Gateway API provider: httproute-<ns>-<route>-gw-traefik-traefik-gateway-ep-<listener>-0-<hash>@kubernetesgateway. Verified live 2026-12-06.",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -763,7 +763,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le, router) (rate(traefik_router_request_duration_seconds_bucket{job=~\".*traefik.*\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le, router) (rate(traefik_router_request_duration_seconds_bucket{job=~\".*traefik.*\", router!~\"httproute-home-home-assistant-.*\"}[$__rate_interval])))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -845,7 +845,7 @@
           "maxHeight": 600
         }
       },
-      "description": "Per-route p95. Grafana is normally the slow one here because a dashboard load fans out into datasource queries; that is the case where the trace for the same request tells you which query, and this panel only tells you that it happened. Router/service label VALUES are unverified until the first sync - the Gateway API provider names them itself. See the module docstring.",
+      "description": "Per-route p95. Grafana is normally the slow one here because a dashboard load fans out into datasource queries; that is the case where the trace for the same request tells you which query, and this panel only tells you that it happened. Home Assistant is absent on purpose - see NO_WS in build_traefik.py. Router/service labels are named by the Gateway API provider: httproute-<ns>-<route>-gw-traefik-traefik-gateway-ep-<listener>-0-<hash>@kubernetesgateway. Verified live 2026-12-06.",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -1215,7 +1215,7 @@
           "titleSize": 12
         }
       },
-      "description": "Times Traefik had to retry a backend. Should be flat zero; anything here means an app was refusing connections. Router/service label VALUES are unverified until the first sync - the Gateway API provider names them itself. See the module docstring.",
+      "description": "Times Traefik had to retry a backend. Should be flat zero; anything here means an app was refusing connections. Router/service labels are named by the Gateway API provider: httproute-<ns>-<route>-gw-traefik-traefik-gateway-ep-<listener>-0-<hash>@kubernetesgateway. Verified live 2026-12-06.",
       "gridPos": {
         "h": 7,
         "w": 8,

@@ -1,0 +1,52 @@
+# Home Assistant behind the Traefik Gateway.
+#
+# Why bother, when HA already answered on 192.168.50.10:8123: that path bypasses Traefik
+# entirely, so HA - the busiest and most important app here - was the one app with no
+# spans, no per-route metrics and no Let's Encrypt certificate on its origin leg. Every
+# other published app goes through the Gateway; this closes the gap.
+#
+# Three hostnames on one route:
+#   ha.matthenry87.com         -> Cloudflare -> tunnel -> cloudflared -> Traefik  (browsers,
+#                                 and Google's smart-home fulfillment POSTs)
+#   ha-mobile.matthenry87.com  -> same path, exists for the companion app
+#   ha.home.matthenry87.com    -> DNS-only A record -> 192.168.50.221 -> Traefik  (LAN,
+#                                 and the first hostname that serves HA over real TLS
+#                                 without leaving the house)
+#
+# The two public names keep `access = false` in terraform.tfvars and this route changes
+# nothing about that: Traefik adds no authentication, so the guard is still HA's own login
+# plus its ip_ban / login_attempts_threshold. A Cloudflare Access PIN here would answer
+# Google's unattended POST with a login page and break every voice command.
+#
+# Client IP survives the extra hop: HA's .storage/http already has use_x_forwarded_for with
+# trusted_proxies 10.244.0.0/16, which covers Traefik's pod IP as well as cloudflared's, and
+# the chain arrives as "<client>, <cloudflared pod>" with Traefik as the peer. HA walks
+# X-Forwarded-For from the right and skips trusted hops, so it still logs the real address.
+#
+# No `timeouts:` here on purpose. HA's frontend is a single long-lived websocket and a
+# Gateway API request timeout would guillotine it. The entrypoint's 60s readTimeout does
+# not: Go clears both connection deadlines when a handler hijacks the connection for an
+# upgrade (net/http hijackLocked -> rwc.SetDeadline(time.Time{})), which is why the 60s
+# cutoffs people hit behind Traefik are uploads and long POSTs, never websockets. The
+# things to watch instead are HA's long-lived NON-upgraded streams - the MCP server's SSE
+# at /api/mcp and MJPEG camera proxying - and the fix for those, if one ever dies at
+# exactly a minute, is readTimeout: 0 on the websecure entrypoint.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: home-assistant
+  namespace: home
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: traefik
+      sectionName: websecure
+  hostnames:
+    - ha.matthenry87.com
+    - ha-mobile.matthenry87.com
+    - ha.home.matthenry87.com
+  rules:
+    # Straight to 8123. No port remap, unlike grafana's 80 -> 3000.
+    - backendRefs:
+        - name: home-assistant
+          port: 8123

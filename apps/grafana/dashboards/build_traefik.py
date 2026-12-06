@@ -33,12 +33,19 @@ source (pkg/observability/metrics/prometheus.go) rather than from docs or memory
   traefik_service_retries_total{service}
   traefik_service_server_up{service, url}                           (gauge)
 
-So the metric names and label names are right. The LABEL VALUES are the part still to
-confirm after the first sync - in particular how the Gateway API provider names routers
-and services, which is the `router=` / `service=` value every per-route panel groups by.
-Expect something like `default-grafana-...@kubernetesgateway`. Check with:
+So the metric names and label names are right. The LABEL VALUES were still unverified when
+this was written; they have since been read off the live series (2026-12-06), and the
+Gateway API provider names a router:
 
-  gcx metrics query -d victoriametrics 'count by (router) (traefik_router_requests_total)'
+  httproute-<ns>-<route>-gw-traefik-traefik-gateway-ep-<listener>-0-<hash>@kubernetesgateway
+  e.g. httproute-home-grafana-gw-traefik-traefik-gateway-ep-websecure-0-f05105e4b76a@...
+
+which is what NO_WS below matches on. Services get the same name with a `-svc-...-0` or
+`-wrr` suffix. Re-check with a port-forward rather than gcx - the `homelab` gcx context
+still points at 192.168.50.222, the VIP Grafana gave up when it moved behind the Gateway:
+
+  kubectl -n monitoring port-forward svc/vmsingle 18428:8428
+  curl -s localhost:18428/api/v1/label/router/values
 
 Every panel that depends on those values carries a noValue saying so.
 """
@@ -51,8 +58,23 @@ from _panels import *   # noqa: F403 - panel builders, palette, Layout, THR, fix
 # traefik_* series.
 J = 'job=~".*traefik.*"'
 PENDING = "Needs the Traefik Gateway deployed; no series exist until then."
-LABELS = ("Router/service label VALUES are unverified until the first sync - the Gateway "
-          "API provider names them itself. See the module docstring.")
+LABELS = ("Router/service labels are named by the Gateway API provider: "
+          "httproute-<ns>-<route>-gw-traefik-traefik-gateway-ep-<listener>-0-<hash>"
+          "@kubernetesgateway. Verified live 2026-12-06.")
+
+# Home Assistant is excluded from every LATENCY panel, and only from those.
+#
+# Its frontend is one long-lived websocket, which Traefik records as a single request whose
+# duration is the entire session - hours. That lands in the +Inf bucket and drags any
+# quantile computed over it to a number that describes nothing. Request RATE still counts
+# it, because one connection per session is an honest thing to plot.
+#
+# This is also why the hero p95 below uses the ROUTER histogram rather than the entrypoint
+# one: traefik_entrypoint_request_duration_seconds carries no router label, so there is no
+# way to take the websocket out of it. The difference between the two is requests that
+# matched no route (bare-IP 404s), which have no latency worth reporting anyway.
+NO_WS = 'router!~"httproute-home-home-assistant-.*"'
+JW = f'{J}, {NO_WS}'
 
 lat_thr = THR(("#34D399", None), ("#FBBF24", 0.3), ("#FB923C", 1.0), ("#F87171", 2.5))
 err_thr = THR(("#34D399", None), ("#FBBF24", 1), ("#F87171", 5))
@@ -80,12 +102,14 @@ L.add([
                "behaviour, not a fault."), 3, 4),
 
     (stat("p95 LATENCY", [(f'histogram_quantile(0.95, sum by (le) '
-                           f'(rate(traefik_entrypoint_request_duration_seconds_bucket{{{J}}}[{RI}])))', "")],
+                           f'(rate(traefik_router_request_duration_seconds_bucket{{{JW}}}[{RI}])))', "")],
           unit="s", decimals=3, graph="area", colormode="value", thresholds=lat_thr,
           color={"mode": "thresholds"}, textsize=26, novalue="—",
-          desc="Time Traefik spent on a request, across all entrypoints. Buckets are set "
-               "explicitly in apps/traefik/values.yaml - Traefik's four defaults "
-               "(0.1/0.3/1.2/5.0) are too coarse for a quantile to mean anything."), 3, 4),
+          desc="Time Traefik spent on a routed request. Buckets are set explicitly in "
+               "apps/traefik/values.yaml - Traefik's four defaults (0.1/0.3/1.2/5.0) are "
+               "too coarse for a quantile to mean anything. Home Assistant's route is "
+               "excluded: its websocket is one request that lasts the whole session, which "
+               "would put this number in the hours."), 3, 4),
 
     (stat("BACKENDS UP", [(f'sum(traefik_service_server_up{{{J}}})', "")],
           decimals=0, graph="none", colormode="value", textsize=26, novalue="—",
@@ -139,13 +163,14 @@ L.add([
              "only see that something on :443 was busy, not what. " + LABELS), 12, 8),
 
     (ts("p95 latency by route", [(f'histogram_quantile(0.95, sum by (le, router) '
-                                  f'(rate(traefik_router_request_duration_seconds_bucket{{{J}}}[{RI}])))',
+                                  f'(rate(traefik_router_request_duration_seconds_bucket{{{JW}}}[{RI}])))',
                                  "{{router}}")],
         unit="s", novalue=PENDING, thresholds=lat_thr,
         desc="Per-route p95. Grafana is normally the slow one here because a dashboard "
              "load fans out into datasource queries; that is the case where the trace for "
              "the same request tells you which query, and this panel only tells you that "
-             "it happened. " + LABELS), 12, 8),
+             "it happened. Home Assistant is absent on purpose - see NO_WS in "
+             "build_traefik.py. " + LABELS), 12, 8),
 ])
 
 L.add([
