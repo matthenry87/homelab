@@ -1,0 +1,33 @@
+# A ClusterIP Service in front of a hostNetwork pod.
+#
+# This looks wrong and is not: a hostNetwork pod's `status.podIP` IS the node IP, so this
+# selector produces an EndpointSlice of 192.168.50.10:8123 and kube-proxy routes to it like
+# any other backend. That is the whole point - it buys a Service for Traefik to target
+# WITHOUT taking Home Assistant off the host network.
+#
+# Keeping hostNetwork is not a preference. Every one of these config entries exists because
+# HA can see the LAN's multicast and broadcast traffic directly, and none of it crosses the
+# pod network:
+#   zeroconf/mDNS -> cast (Chromecast), samsungtv, thread
+#   ssdp          -> asusrouter, upnp, dlna_dmr (+ their NOTIFY callbacks to HA's own IP)
+#   dhcp sniffing -> myq, reolink
+# go2rtc's local WebRTC path (UDP 8555, reachable from a LAN browser) and systemmonitor's
+# eno2 counters also depend on it. Moving HA to a pod IP would cost all of that to gain
+# nothing this Service does not already provide.
+#
+# hostPort 8123 stays as well, so http://192.168.50.10:8123 remains a working path when
+# Traefik, the Gateway or the certificate is broken. HA is the household's most
+# load-bearing service; it keeps a route that depends on nothing else in the cluster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: home-assistant
+  namespace: home
+spec:
+  type: ClusterIP
+  selector: {app: home-assistant}
+  ports:
+    # Named target port, which resolves through the container's `ports:` entry rather than
+    # assuming the number - the same 8123 either way, but it breaks loudly instead of
+    # silently if the Deployment's port is ever renumbered.
+    - {name: http, port: 8123, targetPort: http, protocol: TCP}

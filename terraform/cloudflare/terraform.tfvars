@@ -100,5 +100,11 @@ public_apps = {
 # so the apps are reachable by name on the LAN instead of one VIP per app.
 # See dns_lan.tf for why these are in the public zone.
 # ---------------------------------------------------------------------------
+#
+# `ha` is additive and safe to apply before anything else changes: it creates
+# ha.home.matthenry87.com -> the Gateway, which is the hostname that verifies Home
+# Assistant through Traefik WITHOUT touching the two tunnel entries above, which the
+# companion app and Google's fulfillment depend on. Those flip in a follow-up, once this
+# path is proven.
 lan_vip  = "192.168.50.221"
-lan_apps = ["argocd", "frigate", "grafana"]
+lan_apps = ["argocd", "frigate", "grafana", "ha"]

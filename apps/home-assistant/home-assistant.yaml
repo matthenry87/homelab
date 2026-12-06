@@ -1,6 +1,11 @@
 # Home Assistant Container. hostNetwork is required for mDNS/SSDP/DLNA/Cast/HomeKit discovery
 # (Samsung TVs, Google Cast, Rachio HomeKit bridge, AsusWRT/UPnP).
 #
+# It stays on the host network even though HA is now published through the Traefik Gateway:
+# service.yaml explains why a ClusterIP Service can select a hostNetwork pod, so nothing
+# here had to change to put a proxy in front. Do not "finish the job" by dropping
+# hostNetwork - the list of integrations that would break is in that file.
+#
 # /config was seeded from the Pi on 2026-12-02 (full copy incl. history DB).
 apiVersion: v1
 kind: PersistentVolumeClaim
