@@ -81,7 +81,13 @@ cameras:
 tls:
   enabled: false
 
-proxy:
+auth:
+  # `auth`, NOT `proxy`. Frigate 0.18's schema puts trusted_proxies on AuthConfig
+  # (frigate/config/auth.py); ProxyConfig only carries header_map, logout_url,
+  # auth_secret, default_role and separator. Getting this wrong is not a warning - the
+  # config fails validation, Frigate refuses to start even in safe mode, and the pod
+  # crashloops with "Key: proxy -> trusted_proxies / Extra inputs are not permitted".
+  #
   # Frigate reads the client IP out of X-Forwarded-For only for proxies it trusts. Without
   # this, its login rate limiting keys on Traefik's pod IP, so one attacker would lock
   # everyone out at once.
