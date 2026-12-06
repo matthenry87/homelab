@@ -36,8 +36,21 @@ tunnel_id  = "db909c3c-f143-44f2-be8d-38c6e7825177"
 # ---------------------------------------------------------------------------
 public_apps = {
   "ha" = {
-    # Home Assistant runs with hostNetwork, so there is no Service to target.
-    service = "http://192.168.50.10:8123"
+    # There IS a Service to target now: apps/home-assistant/service.yaml is a ClusterIP
+    # Service selecting the hostNetwork pod, whose podIP is the node IP. HA still runs on
+    # the host network - the Service did not change that - so nothing about its discovery
+    # integrations depends on this entry.
+    #
+    # Moving off http://192.168.50.10:8123 is what finally gives HA what every other app
+    # already had: Traefik's per-route metrics, one span per request, and the Let's Encrypt
+    # wildcard on the origin leg instead of plain HTTP to a bare node IP.
+    #
+    # ROLLBACK, and expect to need it less than you think but to want it quickly: set this
+    # back to "http://192.168.50.10:8123" and drop origin_request. The hostPort is still
+    # there, so that path never stopped working.
+    service        = "https://traefik.traefik.svc.cluster.local"
+    comment        = "Home Assistant (tunnel) - via the Traefik Gateway"
+    origin_request = { origin_server_name = "ha.matthenry87.com" }
 
     # No Access here, and this one is load-bearing, not a preference. The
     # Google Assistant smart-home Action (project homeassistant-lab-045c8,
@@ -55,7 +68,11 @@ public_apps = {
   }
 
   "ha-mobile" = {
-    service = "http://192.168.50.10:8123"
+    # Its own origin_server_name, not `ha`'s: cloudflared verifies the name it is given,
+    # and the wildcard covers this label too. Both hostnames land on the same HTTPRoute.
+    service        = "https://traefik.traefik.svc.cluster.local"
+    comment        = "Home Assistant for the companion app (tunnel) - via the Traefik Gateway"
+    origin_request = { origin_server_name = "ha-mobile.matthenry87.com" }
 
     # Same reasoning, and more so - this hostname exists FOR the companion app,
     # which cannot complete a browser sign-in flow.
