@@ -13,3 +13,8 @@ worker.yaml
 # python bytecode from the dashboard generators
 __pycache__/
 *.pyc
+
+# Derived: `gcx resources push` manifest for iterating on a dashboard before it is
+# provisioned. Once a dashboard is in the ConfigMap above, Grafana owns it and an API
+# push to the same uid is rejected - regenerate this only for a new dashboard.
+apps/grafana/dashboards/networking-dashboard.json

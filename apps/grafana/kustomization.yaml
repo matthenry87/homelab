@@ -15,3 +15,7 @@ configMapGenerator:
     files: [dashboards.yaml]
   - name: grafana-dashboards
     files: [dashboards/talos-k8s-cluster.json]
+  # Separate ConfigMap, mounted at its own path, because the provider above serves one
+  # folder per directory.
+  - name: grafana-dashboards-networking
+    files: [dashboards/networking.json]
