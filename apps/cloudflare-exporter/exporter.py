@@ -190,21 +190,48 @@ def cached_render():
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):                                          # noqa: N802
-        if self.path.split("?")[0] not in ("/metrics", "/"):
+        path = self.path.split("?")[0]
+        # Liveness/readiness land here, NOT on /metrics: probing /metrics would make
+        # every probe cycle serve the full exposition (and, on a cold cache, call the
+        # Cloudflare API) only for the kubelet to throw the body away.
+        if path in ("/healthz", "/-/healthy"):
+            self._respond(b"ok\n", "text/plain; charset=utf-8")
+            return
+        if path not in ("/metrics", "/"):
             self.send_error(404)
             return
-        body = cached_render().encode()
-        self.send_response(200)
-        self.send_header("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        self._respond(cached_render().encode(),
+                      "text/plain; version=0.0.4; charset=utf-8")
+
+    def _respond(self, body, content_type):
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            # The kubelet's HTTP probe reads the status line and hangs up without
+            # draining the body, so the write fails. That is normal client behaviour,
+            # not an exporter fault - left unhandled it prints a traceback per probe.
+            pass
 
     def log_message(self, *args):
         pass        # the access log adds nothing and would be one line per scrape
 
 
+class Server(ThreadingHTTPServer):
+    """Keeps a client hanging up mid-response out of the log."""
+
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)):
+            return
+        super().handle_error(request, client_address)
+
+
 if __name__ == "__main__":
     print(f"serving Cloudflare metrics for {ZONE_NAME} on :{PORT}"
           f" (window {WINDOW}s, cache {CACHE_TTL}s)", flush=True)
-    ThreadingHTTPServer(("", PORT), Handler).serve_forever()
+    Server(("", PORT), Handler).serve_forever()

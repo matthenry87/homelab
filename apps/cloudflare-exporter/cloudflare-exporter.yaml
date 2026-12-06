@@ -42,8 +42,11 @@ spec:
             - name: CF_API_TOKEN
               valueFrom: {secretKeyRef: {name: cloudflare-analytics-token, key: token}}
           resources: {requests: {cpu: 10m, memory: 48Mi}, limits: {memory: 96Mi}}
-          readinessProbe: {httpGet: {path: /metrics, port: 9199}, initialDelaySeconds: 5, periodSeconds: 30}
-          livenessProbe: {httpGet: {path: /metrics, port: 9199}, initialDelaySeconds: 15, periodSeconds: 60}
+          # /healthz, not /metrics: probing /metrics makes every cycle render the full
+          # exposition for a client that discards it, and on a cold cache calls the
+          # Cloudflare API to do it.
+          readinessProbe: {httpGet: {path: /healthz, port: 9199}, initialDelaySeconds: 5, periodSeconds: 30}
+          livenessProbe: {httpGet: {path: /healthz, port: 9199}, initialDelaySeconds: 15, periodSeconds: 60}
           volumeMounts: [{name: script, mountPath: /app, readOnly: true}]
       volumes:
         - {name: script, configMap: {name: cloudflare-exporter-script}}
