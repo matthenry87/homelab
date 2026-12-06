@@ -33,3 +33,11 @@ spec:
     # No CreateNamespace: ns traefik is owned by apps/namespaces/home.yaml, because
     # cert-manager-config also deploys into it (the Certificate).
     syncOptions: [ServerSideApply=true]
+    # Retry, because the sync wave above does NOT guarantee ns traefik exists yet.
+    # An app-of-apps wave gate checks whether the child Application is HEALTHY, not
+    # whether it has synced the current commit - so `namespaces` (wave -6) sitting Healthy
+    # at an older revision satisfies the gate instantly and this app runs against a
+    # namespace that is not there. Observed for real on 2026-12-06: cert-manager failed
+    # four times with `namespaces "cert-manager" not found` until `namespaces` hit its own
+    # refresh interval. Retrying for ~3m covers that window.
+    retry: {limit: 10, backoff: {duration: 15s, factor: 2, maxDuration: 3m}}
