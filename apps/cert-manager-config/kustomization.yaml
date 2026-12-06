@@ -14,4 +14,4 @@ kind: Kustomization
 resources:
   - issuer.yaml
   - certificate-traefik.yaml
-  # - sealed-cloudflare-dns-token.yaml   # add once sealed; see the comment in issuer.yaml
+  - sealed-cloudflare-dns-token.yaml
