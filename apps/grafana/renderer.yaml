@@ -29,7 +29,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: renderer
-          image: grafana/grafana-image-renderer:v5.12.11
+          image: grafana/grafana-image-renderer:v5.12.12
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: {drop: [ALL]}
