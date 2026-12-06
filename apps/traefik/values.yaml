@@ -77,7 +77,13 @@ ports:
     forwardedHeaders:
       # cloudflared runs in the pod network, so trust X-Forwarded-For from there. Without
       # this, every request arriving through the tunnel is attributed to cloudflared's pod
-      # IP in the access log, the metrics and the traces.
+      # IP in the access log.
+      #
+      # This fixes the ACCESS LOG only. Traefik overrides the log's ClientHost with
+      # X-Forwarded-For (pkg/middlewares/accesslog/logger.go), but a span's `client.address`
+      # is taken from req.RemoteAddr with no XFF handling at all, and the metrics carry no
+      # client-IP label in any form. Trusting XFF here therefore does nothing for traces -
+      # that is what tracing.capturedRequestHeaders below is for.
       # LAN requests do not need it - externalTrafficPolicy: Local already preserves the
       # real source address for those.
       trustedIPs: [10.244.0.0/16]
@@ -179,6 +185,33 @@ tracing:
   sampleRate: 1.0
   # Keep Traefik's internal routers out, same reasoning as metrics.addInternals.
   addInternals: false
+  # The real visitor IP, their country and Cloudflare's request id, as span attributes.
+  #
+  # Without this a public request is unattributable: `client.address` on a span comes from
+  # req.RemoteAddr (pkg/observability/tracing/tracing.go), which for tunnel traffic is
+  # cloudflared's pod IP - 10.244.x.x for every visitor on earth - and the entrypoint's
+  # forwardedHeaders.trustedIPs above does not change that.
+  #
+  # CF-Connecting-IP is the header Cloudflare says to read: the edge sets it on every
+  # request on every plan and overwrites whatever the client sent, so it cannot be forged
+  # from the internet. X-Forwarded-For is not a substitute - cloudflared appends to a
+  # client-supplied value (cloudflare/cloudflared#1426), so it can arrive mangled.
+  # True-Client-IP carries the same value under a legacy name and is Enterprise-only.
+  # CF-Ray is the join key to Cloudflare's own logs and to the GraphQL datasets
+  # apps/cloudflare-exporter/ scrapes, so an edge-side anomaly and a span can be lined up.
+  #
+  # Trust boundary: a LAN client hitting <app>.home.matthenry87.com can set these headers
+  # itself, so they are only authoritative when the span's network.peer.address is in the
+  # pod network, i.e. the request actually came through cloudflared. Nothing in this
+  # cluster authorizes on them - the worst case is a misleading trace, not a bypass.
+  #
+  # Each lands as http.request.header.<lowercased name>, and the value is an ARRAY rather
+  # than a string. TraceQL matches arrays element-wise, so
+  # {span.http.request.header.cf-connecting-ip = "203.0.113.7"} is the query form.
+  capturedRequestHeaders:
+    - CF-Connecting-IP
+    - CF-IPCountry
+    - CF-Ray
   resourceAttributes:
     deployment.environment: home
   otlp:
