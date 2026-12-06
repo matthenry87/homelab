@@ -45,9 +45,10 @@ spec:
             k8s.grafana.com/metrics.portNumber: "9120"
           # Measured p95 80Mi / 4m over 9h. Sizing this is the whole point of the change:
           # speaker is what ARP-announces every LoadBalancer VIP (.220 mosquitto, .221
-          # argocd, .222 grafana, .223 frigate). Unsized it was BestEffort, i.e. the first
-          # pod the kubelet evicts under memory pressure - which would take every VIP in
-          # the cluster down at once, Home Assistant's MQTT broker included.
+          # traefik, .223 frigate RTSP). Unsized it was BestEffort, i.e. the first pod the
+          # kubelet evicts under memory pressure - which would take every VIP in the
+          # cluster down at once, Home Assistant's MQTT broker and every web app behind
+          # the Gateway included.
           resources:
             requests: {cpu: 25m, memory: 128Mi}
             limits: {memory: 256Mi}

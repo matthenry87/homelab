@@ -28,9 +28,12 @@ spec:
             # Must be the PUBLIC hostname now that the tunnel publishes Grafana:
             # root_url is what Grafana builds absolute links and post-login
             # redirects from, so leaving it as the LAN IP bounced external users
-            # to 192.168.50.222. Browsing by LAN IP still works - the UI's own
-            # asset and API paths are relative - only absolute links (share URLs,
-            # alert notifications) resolve to the public name, which is correct.
+            # to 192.168.50.222. Browsing by the LAN hostname
+            # (grafana.home.matthenry87.com, via the Traefik Gateway) still works -
+            # the UI's own asset and API paths are relative - only absolute links
+            # (share URLs, alert notifications) resolve to the public name, which
+            # is correct. There is no longer a LAN IP to browse by: the Service is
+            # ClusterIP and 192.168.50.222 went back to the pool.
             - {name: GF_SERVER_ROOT_URL, value: "https://grafana.matthenry87.com/"}
             - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
             - {name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false"}
@@ -69,11 +72,14 @@ metadata:
   name: grafana
   namespace: home
   annotations:
-    metallb.io/loadBalancerIPs: 192.168.50.222
     # Single replica, so Service-level discovery is safe here. Note the port is 80, not 3000.
     k8s.grafana.com/scrape: "true"
     k8s.grafana.com/metrics.portNumber: "80"
 spec:
-  type: LoadBalancer
+  # ClusterIP since Traefik took over: reached as https://grafana.home.matthenry87.com on
+  # the LAN and https://grafana.matthenry87.com through the tunnel, both via the Gateway on
+  # 192.168.50.221. This gives 192.168.50.222 back to the MetalLB pool.
+  # GF_SERVER_ROOT_URL above was already the public hostname, so nothing there changes.
+  type: ClusterIP
   selector: {app: grafana}
   ports: [{name: http, port: 80, targetPort: 3000}]

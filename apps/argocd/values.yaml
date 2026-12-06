@@ -1,8 +1,14 @@
 global:
-  domain: argocd.home
+  # The canonical hostname, used for absolute links the UI and notifications generate.
+  # Both this and argocd.home.matthenry87.com reach the same place through the Gateway;
+  # the public one is chosen because that is the name shared links have to work from.
+  domain: argocd.matthenry87.com
 configs:
   params:
-    server.insecure: true   # plain HTTP on the LAN IP; front it with TLS later if exposed
+    # Still correct, and now for a better reason: Traefik terminates TLS on the Gateway and
+    # speaks plain HTTP to argocd-server. A TLS-enabled argocd-server behind a TLS-
+    # terminating proxy is exactly the redirect loop this setting exists to avoid.
+    server.insecure: true
 dex:
   enabled: false
 notifications:
@@ -57,7 +63,34 @@ server:
     requests: {cpu: 10m, memory: 96Mi}
     limits: {memory: 256Mi}
   service:
-    type: LoadBalancer
-    annotations:
-      metallb.io/loadBalancerIPs: 192.168.50.221
+    # ClusterIP since Traefik took over the web entrypoint. 192.168.50.221 is now the
+    # Traefik VIP - it was taken over rather than freed, so a bookmark to that address
+    # still resolves, it just gets a 404 from Traefik instead of Argo CD (routing is by
+    # Host). Reached as https://argocd.home.matthenry87.com on the LAN and
+    # https://argocd.matthenry87.com through the tunnel.
+    type: ClusterIP
     servicePortHttp: 80
+
+# Argo CD's HTTPRoute. It goes here rather than in a manifest because apps/argocd/ is a
+# Helm-values-only app with no kustomization, and `extraObjects` keeps Argo CD's own routing
+# with Argo CD instead of inventing a second Application for one object.
+#
+# Same shape as apps/grafana/httproute.yaml and apps/frigate/httproute.yaml: in the
+# backend's namespace, attached to the Gateway in ns traefik, both hostnames on one route.
+extraObjects:
+  - apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      name: argocd
+    spec:
+      parentRefs:
+        - name: traefik-gateway
+          namespace: traefik
+          sectionName: websecure
+      hostnames:
+        - argocd.matthenry87.com
+        - argocd.home.matthenry87.com
+      rules:
+        - backendRefs:
+            - name: argocd-server
+              port: 80

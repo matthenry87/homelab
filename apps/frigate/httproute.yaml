@@ -1,0 +1,33 @@
+# Frigate behind the Traefik Gateway.
+#
+# Backend port 8971, the AUTHENTICATED port - never 5000. Port 5000 reports every caller as
+# {"username":"anonymous","role":"admin"}, so it must not be reachable through anything that
+# faces the internet. AGENTS.md states this as a rule; the Service split in frigate.yaml is
+# what finally takes 5000 off the LAN as well.
+#
+# 8971 is plain HTTP here because config.yaml sets `tls.enabled: false`, which is Frigate's
+# own documented recommendation when a reverse proxy terminates TLS. Authentication is a
+# separate concern from TLS in Frigate, so 8971 still demands a login.
+#
+# That setting is what avoids an unsolvable problem: Frigate regenerates its self-signed
+# certificate at every start, so there is no stable CA to pin, and Gateway API's
+# BackendTLSPolicy has no "skip verification" escape hatch the way Traefik's own
+# serversTransport does. Terminating at Traefik and speaking HTTP upstream is the only
+# clean route.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: frigate
+  namespace: frigate
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: traefik
+      sectionName: websecure
+  hostnames:
+    - frigate.matthenry87.com
+    - frigate.home.matthenry87.com
+  rules:
+    - backendRefs:
+        - name: frigate
+          port: 8971

@@ -12,6 +12,27 @@ tunnel_id  = "db909c3c-f143-44f2-be8d-38c6e7825177"
 # ---------------------------------------------------------------------------
 # Published apps. Add a subdomain = add an entry here, then `terraform apply`.
 # Terraform creates the proxied CNAME *and* the tunnel ingress rule together.
+#
+# Three of these now point at Traefik rather than at the app's own Service.
+# That is deliberate: it puts public and LAN traffic on one routing layer, so
+# Traefik's metrics and traces cover both. Pointing cloudflared straight at a
+# Service would mean tracing only ever saw LAN hits.
+#
+# Two things about that hop are load-bearing:
+#
+#   https://, not http://  Traefik redirects :80 -> :443 at the entrypoint, with
+#       no per-host exceptions. An HTTP origin would send the client back to the
+#       public hostname -> Cloudflare -> tunnel -> :80 -> redirect, forever. It
+#       is the same loop the argocd note below describes, one layer out.
+#
+#   origin_server_name     cloudflared takes SNI and the name it verifies from
+#       the service URL, which is the in-cluster Service DNS name - not on the
+#       certificate. This pins the expected name to the public hostname instead,
+#       which the wildcard does cover. Without it the origin leg fails TLS
+#       verification; with no_tls_verify instead, it would succeed unverified.
+#
+# cloudflared forwards the original Host header untouched, which is what the
+# HTTPRoutes match on, so nothing needs http_host_header.
 # ---------------------------------------------------------------------------
 public_apps = {
   "ha" = {
@@ -47,30 +68,37 @@ public_apps = {
   # you have to write down, not opting in.
 
   "argocd" = {
-    # argocd-server runs with `server.insecure: true` (argocd-cmd-params-cm), so
-    # it serves plain HTTP on :80 and does NOT 301 to HTTPS. That matters here:
-    # Cloudflare terminates TLS and forwards HTTP, so a TLS-enabled argocd-server
-    # would redirect to https://, get re-forwarded as HTTP, and loop forever.
-    service = "http://argocd-server.argocd.svc.cluster.local"
-    comment = "Argo CD UI (tunnel) - cluster admin, treat the password accordingly"
+    service        = "https://traefik.traefik.svc.cluster.local"
+    comment        = "Argo CD UI (tunnel) - cluster admin, treat the password accordingly"
+    origin_request = { origin_server_name = "argocd.matthenry87.com" }
   }
 
   "frigate" = {
-    # :8971 is Frigate's AUTHENTICATED port and the ONLY one that may face the
-    # internet. Port 5000 serves the same UI and API with auth bypassed
-    # completely - verified on 0.18.3: /api/config returns 200 on 5000 and 401
-    # on 8971 - so it stays on the LAN LoadBalancer (192.168.50.223:5000) where
-    # the HA integration uses it. 8971 is TLS with a cert Frigate self-signs at
-    # startup, which no CA can verify, hence no_tls_verify on the hop that is
-    # already inside the cluster.
-    service        = "https://frigate.frigate.svc.cluster.local:8971"
+    # Still lands on Frigate's AUTHENTICATED port - the HTTPRoute in
+    # apps/frigate/httproute.yaml targets 8971, never 5000. Port 5000 serves the
+    # same UI and API with auth bypassed completely (verified on 0.18.3:
+    # /api/config returns 200 on 5000 and 401 on 8971), and it is now
+    # ClusterIP-only, so it is off the LAN as well as off the internet.
+    #
+    # no_tls_verify is gone: the self-signed cert it existed for is gone too.
+    # Frigate's `tls.enabled: false` makes 8971 plain HTTP inside the cluster and
+    # Traefik presents the real Let's Encrypt wildcard on this hop.
+    service        = "https://traefik.traefik.svc.cluster.local"
     comment        = "Frigate UI (tunnel) - authenticated port 8971, never 5000"
-    origin_request = { no_tls_verify = true }
+    origin_request = { origin_server_name = "frigate.matthenry87.com" }
   }
 
   "grafana" = {
-    # Service port 80 -> container 3000.
-    service = "http://grafana.home.svc.cluster.local"
-    comment = "Grafana (tunnel)"
+    service        = "https://traefik.traefik.svc.cluster.local"
+    comment        = "Grafana (tunnel)"
+    origin_request = { origin_server_name = "grafana.matthenry87.com" }
   }
 }
+
+# ---------------------------------------------------------------------------
+# LAN hostnames. One unproxied A record each, pointing at the Traefik Gateway,
+# so the apps are reachable by name on the LAN instead of one VIP per app.
+# See dns_lan.tf for why these are in the public zone.
+# ---------------------------------------------------------------------------
+lan_vip  = "192.168.50.221"
+lan_apps = ["argocd", "frigate", "grafana"]

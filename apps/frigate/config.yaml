@@ -67,3 +67,23 @@ cameras:
       enabled: true
       retain:
         default: 14
+
+# Traefik terminates TLS now, so Frigate should not.
+#
+# 8971 becomes plain HTTP but stays the AUTHENTICATED port - in Frigate, auth and TLS are
+# separate concerns, and this is Frigate's own documented recommendation when a reverse
+# proxy handles TLS. 5000 is unchanged and still unauthenticated, which is why it is now
+# ClusterIP-only (see the Service split in frigate.yaml).
+#
+# This is also what makes the Gateway route workable at all: Frigate regenerates its
+# self-signed certificate on every start, so there is no stable CA to pin, and Gateway API's
+# BackendTLSPolicy has no "skip verification" option. Speaking HTTP upstream sidesteps it.
+tls:
+  enabled: false
+
+proxy:
+  # Frigate reads the client IP out of X-Forwarded-For only for proxies it trusts. Without
+  # this, its login rate limiting keys on Traefik's pod IP, so one attacker would lock
+  # everyone out at once.
+  trusted_proxies:
+    - 10.244.0.0/16   # pod CIDR - Traefik, and cloudflared behind it
