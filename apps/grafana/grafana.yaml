@@ -55,11 +55,13 @@ spec:
             # NOT under /var/lib/grafana: that path is the PVC, and a configMap mount
             # over part of it would hide the SQLite DB's directory tree.
             - {name: dashboards, mountPath: /etc/grafana/dashboards}
+            - {name: dashboards-networking, mountPath: /etc/grafana/dashboards-networking}
       volumes:
         - {name: data, persistentVolumeClaim: {claimName: grafana-data}}
         - {name: datasources, configMap: {name: grafana-datasources}}
         - {name: dashboard-provider, configMap: {name: grafana-dashboard-provider}}
         - {name: dashboards, configMap: {name: grafana-dashboards}}
+        - {name: dashboards-networking, configMap: {name: grafana-dashboards-networking}}
 ---
 apiVersion: v1
 kind: Service

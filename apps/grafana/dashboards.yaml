@@ -21,3 +21,22 @@ providers:
     options:
       path: /etc/grafana/dashboards
       foldersFromFilesStructure: false
+
+  # A second provider, because `folder` is a property of the provider, not the file: the
+  # one above puts everything it finds into Kubernetes. Pointed at its own directory so
+  # the two cannot pick up each other's files.
+  #
+  # folderUid is the folder created for the dashboard when it was being iterated on
+  # through the API. Pinning it reuses that folder instead of creating a second one
+  # called "Networking", and keeps existing links working.
+  - name: networking
+    orgId: 1
+    folder: Networking
+    folderUid: networking-folder
+    type: file
+    disableDeletion: false
+    allowUiUpdates: false
+    updateIntervalSeconds: 60
+    options:
+      path: /etc/grafana/dashboards-networking
+      foldersFromFilesStructure: false
