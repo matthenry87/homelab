@@ -2,12 +2,21 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: home
 resources: [grafana.yaml, httproute.yaml, renderer.yaml, sealed-grafana-admin.yaml, sealed-grafana-cloud-tempo.yaml, sealed-grafana-renderer-token.yaml]
-# Hash-suffixed (the default), so editing datasources.yaml changes the Deployment's volume
-# reference and the pod rolls. Grafana only reads provisioning at startup.
+# The hash suffix is a restart switch, so it is on for exactly the two ConfigMaps that need
+# one and off for the dashboards.
 #
-# The dashboards ConfigMap is hash-suffixed too, which is belt and braces: the provider
-# polls the files every 60s, but a changed hash also rolls the pod so a dashboard edit
-# lands even if polling is ever disabled.
+# ON for datasources.yaml and dashboards.yaml: Grafana reads BOTH only at startup, so a
+# change to either is inert until the pod restarts. A new hash changes the Deployment's
+# volume reference, which rolls the pod - that is the mechanism that makes those edits land.
+#
+# OFF for the dashboard ConfigMaps. Each provider polls its directory every 60s
+# (updateIntervalSeconds), and all four volumes are plain configMap mounts with NO subPath -
+# which is the condition for an in-place ConfigMap update to reach the files at all; with
+# subPath the kubelet never refreshes them and the hash would be load-bearing. So a fixed
+# name is enough: Argo updates the ConfigMap in place, the kubelet refreshes the mount, and
+# the provider re-imports within ~2 minutes. The old comment here called the hash "belt and
+# braces"; what it actually bought was a full Grafana restart on every dashboard edit, plus
+# an orphaned ConfigMap each time the name changed.
 configMapGenerator:
   - name: grafana-datasources
     files: [datasources.yaml]
@@ -15,9 +24,11 @@ configMapGenerator:
     files: [dashboards.yaml]
   - name: grafana-dashboards
     files: [dashboards/talos-k8s-cluster.json]
+    options: {disableNameSuffixHash: true}
   # Separate ConfigMap, mounted at its own path, because the provider above serves one
   # folder per directory. The Traefik dashboard shares it deliberately: it belongs in the
   # same Networking folder, and reusing this directory means no new provider, no new
   # ConfigMap and no new volume mount.
   - name: grafana-dashboards-networking
     files: [dashboards/networking.json, dashboards/traefik.json]
+    options: {disableNameSuffixHash: true}
