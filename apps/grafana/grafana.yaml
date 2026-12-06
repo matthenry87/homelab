@@ -21,7 +21,7 @@ spec:
       securityContext: {runAsUser: 472, runAsGroup: 472, fsGroup: 472, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
       containers:
         - name: grafana
-          image: grafana/grafana:12.4.16
+          image: grafana/grafana:13.3.2
           securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
           ports: [{containerPort: 3000, name: http}]
           env:
