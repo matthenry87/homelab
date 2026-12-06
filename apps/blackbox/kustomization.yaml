@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources: [blackbox.yaml]
+# Hash-suffixed (the default), so editing blackbox.yml changes the Deployment's volume
+# reference and the pod rolls. The exporter only reads its modules at startup, and it has
+# no reload hook wired up here - without the hash a module change would silently not apply.
+configMapGenerator:
+  - name: blackbox-config
+    files: [blackbox.yml]

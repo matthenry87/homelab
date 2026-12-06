@@ -1,0 +1,54 @@
+# Blackbox exporter: the only thing in this cluster that measures the network from the
+# outside in. Everything else here reports what a counter inside the box says; these are
+# probes that either come back or do not.
+#
+# It answers questions nothing else could: is the internet up, is the gateway reachable,
+# does DNS resolve, and does a request through the Cloudflare tunnel actually reach Home
+# Assistant. During the hard-reset investigation there was no WAN witness at all - this is it.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: blackbox, namespace: monitoring}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: blackbox}}
+  template:
+    metadata:
+      labels: {app: blackbox}
+    spec:
+      securityContext:
+        runAsUser: 65534
+        runAsGroup: 65534
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+        # ICMP needs a raw socket, which a non-root container does not get. Rather than
+        # add CAP_NET_RAW, this widens the range of GIDs allowed to open unprivileged
+        # ICMP ("ping") sockets to include ours, so the exporter can ping as nobody with
+        # capabilities still fully dropped.
+        #
+        # net.ipv4.ping_group_range is on Kubernetes' SAFE sysctl list, so no kubelet
+        # allowlist change is needed. If the icmp prober still cannot open a socket, the
+        # fallback is capabilities: {add: [NET_RAW]} - check the pod log before assuming.
+        sysctls:
+          - {name: net.ipv4.ping_group_range, value: "0 2147483647"}
+      containers:
+        - name: blackbox
+          image: quay.io/prometheus/blackbox-exporter:v0.29.1
+          args: ["--config.file=/etc/blackbox/blackbox.yml", "--web.listen-address=:9115"]
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          ports: [{containerPort: 9115, name: http}]
+          resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 64Mi}}
+          readinessProbe: {httpGet: {path: /-/healthy, port: 9115}, initialDelaySeconds: 5, periodSeconds: 20}
+          livenessProbe: {httpGet: {path: /-/healthy, port: 9115}, initialDelaySeconds: 10, periodSeconds: 30}
+          volumeMounts: [{name: config, mountPath: /etc/blackbox}]
+      volumes:
+        - {name: config, configMap: {name: blackbox-config}}
+---
+# No scrape annotation: /metrics here only reports the exporter's own health. The probes
+# are scraped from Alloy against /probe with per-target params - see
+# apps/k8s-monitoring/values.yaml.
+apiVersion: v1
+kind: Service
+metadata: {name: blackbox, namespace: monitoring}
+spec:
+  selector: {app: blackbox}
+  ports: [{name: http, port: 9115, targetPort: 9115}]

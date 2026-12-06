@@ -1,0 +1,47 @@
+modules:
+  # ip_protocol_fallback: false pins every probe to IPv4. Without it a target that
+  # resolves to both families can silently switch, and the latency series becomes a
+  # mix of two different paths.
+  icmp:
+    prober: icmp
+    timeout: 5s
+    icmp:
+      preferred_ip_protocol: ip4
+      ip_protocol_fallback: false
+
+  # Anything 2xx counts as up. Used for the one public hostname that is NOT behind
+  # Cloudflare Access, so the probe exercises edge -> tunnel -> cloudflared -> origin.
+  http_2xx:
+    prober: http
+    timeout: 10s
+    http:
+      preferred_ip_protocol: ip4
+      ip_protocol_fallback: false
+      follow_redirects: true
+      valid_http_versions: [HTTP/1.1, HTTP/2.0]
+
+  # Access-gated hostnames answer 302 at the Cloudflare edge, before the request ever
+  # reaches cloudflared (see AGENTS.md). A 302 here therefore proves the EDGE is serving
+  # and DNS is right - it says nothing about the tunnel or the origin. Kept as a separate
+  # module so no panel can quietly conflate the two.
+  http_edge_302:
+    prober: http
+    timeout: 10s
+    http:
+      preferred_ip_protocol: ip4
+      ip_protocol_fallback: false
+      follow_redirects: false
+      valid_status_codes: [200, 302]
+
+  # Asks a resolver for a name it must know. Catches "DNS is answering but wrong",
+  # which an ICMP probe of the same box cannot see.
+  dns_a:
+    prober: dns
+    timeout: 5s
+    dns:
+      query_name: matthenry87.com
+      query_type: A
+      preferred_ip_protocol: ip4
+      ip_protocol_fallback: false
+      validate_answer_rrs:
+        fail_if_not_matches_regexp: [".*"]
