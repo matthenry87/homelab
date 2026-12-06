@@ -1,4 +1,5 @@
 {
+  "uid": "networking",
   "title": "Homelab Networking — Edge to NIC",
   "description": "Every networking signal this cluster produces: Cloudflare tunnel and edge POPs, WAN probes, host NIC, sockets and TCP health, CoreDNS, and the cluster overlay with MetalLB.",
   "tags": [
