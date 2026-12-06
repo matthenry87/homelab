@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gateway-api
+  namespace: argocd
+  # Before everything: Traefik's kubernetesGateway provider crashloops without these CRDs,
+  # and the Gateway/HTTPRoute objects in other apps cannot even be dry-run without them.
+  annotations: {argocd.argoproj.io/sync-wave: "-7"}
+spec:
+  project: default
+  source: {repoURL: git@github.com:matthenry87/homelab.git, targetRevision: main, path: apps/gateway-api}
+  destination: {server: https://kubernetes.default.svc, namespace: default}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    # ServerSideApply is required, not tuning. These CRDs carry very large schemas and a
+    # client-side apply stuffs the whole manifest into the
+    # kubectl.kubernetes.io/last-applied-configuration annotation, which is capped at
+    # 256 KiB - the same "metadata.annotations: Too long" failure already documented on
+    # argocd/apps/grafana.yaml for the dashboards ConfigMap.
+    syncOptions: [ServerSideApply=true]

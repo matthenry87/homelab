@@ -1,0 +1,51 @@
+# Let's Encrypt via DNS-01 against Cloudflare.
+#
+# DNS-01 rather than HTTP-01 for two reasons: it is the only challenge type that can issue a
+# WILDCARD, and it needs no inbound path from the internet to the cluster - which matters
+# here because every public hostname is proxied by Cloudflare, so an HTTP-01 challenge would
+# have to be routed through the tunnel and past Access.
+#
+# NOTE on the Terraform overlap: terraform/cloudflare owns DNS in this zone, but it owns
+# named `cloudflare_dns_record` resources one at a time, so the transient
+# `_acme-challenge.*` TXT records cert-manager creates and deletes are invisible to it.
+# A `terraform plan` during a challenge shows nothing unusual. Do not try to manage the
+# challenge records in Terraform.
+#
+# The API token is NOT in git. Create it at dash.cloudflare.com/profile/api-tokens - it must
+# be USER-level. Tokens created from the account settings URL are account-owned (the newer
+# `cfat_` prefix); they authenticate against GraphQL fine but fail `/user/tokens/verify`,
+# and the UI shows nothing to tell the two apart. Permissions needed: Zone / DNS / Edit on
+# matthenry87.com, plus Zone / Zone / Read.
+#
+# Then seal it into this directory:
+#   kubectl create secret generic cloudflare-dns-token -n cert-manager \
+#     --dry-run=client --from-literal=api-token=<TOKEN> -o yaml \
+#   | kubeseal --format yaml --controller-name sealed-secrets-controller \
+#       --controller-namespace kube-system > apps/cert-manager-config/sealed-cloudflare-dns-token.yaml
+# and add that filename to kustomization.yaml. Until then the ClusterIssuer stays NotReady
+# and no certificate can be issued.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    # No `email:`, deliberately. This repo is public and AGENTS.md rules out committing
+    # personal identifiers; the ACME email is a plain string field with no secretRef, so
+    # there is nowhere private to put it. Let's Encrypt treats it as optional - the only
+    # thing given up is their expiry-warning mail, and cert-manager renews automatically
+    # anyway. The Traefik dashboard's `traefik_tls_certs_not_after` panel is the local
+    # equivalent of that warning.
+    privateKeySecretRef:
+      name: letsencrypt-account-key   # created by cert-manager on first registration
+    solvers:
+      - dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: cloudflare-dns-token
+              key: api-token
+        # Scope the solver so a future Issuer for another zone cannot accidentally be
+        # answered by this token.
+        selector:
+          dnsZones: [matthenry87.com]

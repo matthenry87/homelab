@@ -1,0 +1,17 @@
+# cert-manager's own objects: the ACME issuer and the certificates we want from it.
+# Split from argocd/apps/cert-manager.yaml the same way metallb-config is split from
+# metallb - the controller must be running and its CRDs registered before any of this can
+# be applied.
+#
+# NOTE: no `namespace:` field here, which is a deliberate exception to the repo convention.
+# These resources are split across two namespaces on purpose - the solver token must sit
+# beside the controller in ns cert-manager (a ClusterIssuer reads secrets from the
+# cluster resource namespace), while the Certificate must sit in ns traefik so the Gateway
+# can reference the resulting Secret. A global `namespace:` would rewrite one of them and
+# silently break it. Each manifest therefore sets metadata.namespace explicitly.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - issuer.yaml
+  - certificate-traefik.yaml
+  # - sealed-cloudflare-dns-token.yaml   # add once sealed; see the comment in issuer.yaml

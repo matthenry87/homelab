@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager-config
+  namespace: argocd
+  # After the controller, same relationship metallb-config has to metallb.
+  annotations: {argocd.argoproj.io/sync-wave: "-4"}
+spec:
+  project: default
+  source: {repoURL: git@github.com:matthenry87/homelab.git, targetRevision: main, path: apps/cert-manager-config}
+  destination: {server: https://kubernetes.default.svc, namespace: cert-manager}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    # The ClusterIssuer/Certificate CRDs do not exist until the cert-manager app has synced,
+    # and a dry run against a missing resource type is a hard error. Same option, same
+    # reason, as argocd/apps/metallb-config.yaml.
+    syncOptions: [SkipDryRunOnMissingResource=true]
+    # cert-manager's webhook takes a moment to become available after the controller rolls,
+    # and an Issuer applied in that window is rejected. Retry rather than sit Degraded.
+    retry: {limit: 10, backoff: {duration: 15s, factor: 2, maxDuration: 3m}}
