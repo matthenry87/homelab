@@ -15,6 +15,40 @@ destinations:
     type: prometheus
     url: http://vmsingle.monitoring.svc.cluster.local:8428/api/v1/write
 
+  # Traces go off-box to Grafana Cloud's free tier (50GB/month, 14-day retention) rather
+  # than to a Tempo pod here. Three reasons: no node RAM or NVMe to find on a box that is
+  # already carrying frigate-media on the same disk, nothing new to back up, and traces
+  # survive the unexplained hard resets instead of dying with the node.
+  #
+  # The URL is the shared regional gateway - it carries no account identifier, so it is fine
+  # in a public repo. The instance ID and token are not: they come from the SealedSecret
+  # `grafana-cloud-otlp`, read by the remote.kubernetes.secret component declared in
+  # alloy-receiver's extraConfig below.
+  #
+  # GOTCHA, and the reason for usernameFrom/passwordFrom rather than a `secret:` block:
+  # declaring an EXTERNAL secret (`secret: {create: false, name: ...}`) makes
+  # secrets.usesSecret return true for EVERY key the otlp destination knows about, not just
+  # the ones provided. The render then emits `X-Scope-OrgID` from data["tenantId"] and a tls
+  # block reading data["ca"]/["cert"]/["key"] - keys that do not exist in our secret, which
+  # Alloy fails to evaluate at runtime. The *From form sidesteps it: the destination stays
+  # "embedded", so unset keys render as nothing. Verified by rendering both ways.
+  gctraces:
+    type: otlp
+    url: https://otlp-gateway-prod-us-west-0.grafana.net/otlp
+    protocol: http
+    # Metrics stay local - OTLP metrics, if anything ever sends them, go to VictoriaMetrics
+    # via the vm destination above. Logs must be enabled even though nothing sends OTLP
+    # logs: applicationObservability hard-fails the render without a logs-capable
+    # destination ("No destinations found that can accept logs from the Application
+    # Observability feature"). It is inert, not load-bearing.
+    metrics: {enabled: false}
+    logs: {enabled: true}
+    traces: {enabled: true}
+    auth:
+      type: basic
+      usernameFrom: convert.nonsensitive(remote.kubernetes.secret.grafana_cloud.data["username"])
+      passwordFrom: remote.kubernetes.secret.grafana_cloud.data["password"]
+
 collectors:
   alloy-metrics:
     # singleton => controller.type: deployment, replicas: 1.
@@ -98,7 +132,58 @@ collectors:
         forward_to      = [prometheus.remote_write.vm.receiver]
       }
 
+  # The OTLP receiver. A second collector, which is what makes the `collector:` lines on
+  # every feature below suddenly mandatory - see the comment on clusterMetrics.
+  #
+  # presets: [singleton] is required, not tuning, for the same reason as alloy-metrics: the
+  # collector defaults to a DaemonSet and the chart's clustering validation hard-fails that.
+  # No sizing preset - presets deep-merge, so one would leave a limits.cpu alive in the
+  # render, which this repo forbids.
+  alloy-receiver:
+    enabled: true
+    presets: [singleton]
+    alloy:
+      # First guess. Traefik at ~1k requests/hour with sampleRate 1.0 is a trivial span
+      # volume; re-measure before trusting these.
+      resources:
+        requests: {cpu: 50m, memory: 192Mi}
+        limits: {memory: 384Mi}
+      # The feature below opens the listeners inside the pod; these publish them on the
+      # Service so apps can reach them. Both are needed.
+      extraPorts:
+        - {name: otlp-grpc, port: 4317, targetPort: 4317, protocol: TCP}
+        - {name: otlp-http, port: 4318, targetPort: 4318, protocol: TCP}
+    # Holds the Grafana Cloud credentials for the gctraces destination. This lands at the
+    # root of the generated config, the same scope as the destination's
+    # otelcol.auth.basic - which is why the *From expressions above can reference it.
+    # Underscores in the label on purpose: Alloy references cannot contain dashes.
+    # The Alloy ClusterRole already grants get/list/watch on secrets.
+    extraConfig: |-
+      remote.kubernetes.secret "grafana_cloud" {
+        name      = "grafana-cloud-otlp"
+        namespace = "monitoring"
+      }
+
+# Receives OTLP from Traefik, Argo CD and Grafana. No destinations: listed, so the chart
+# routes each signal to every capable destination - traces and logs to gctraces, OTLP
+# metrics (if anything ever sends them) to vm. includeDestinations is deliberately omitted
+# on the collector above: unlike alloy-metrics it changes nothing here, because the feature
+# assignment already decides which destination bodies are rendered. Verified by diffing.
+applicationObservability:
+  enabled: true
+  collector: alloy-receiver
+  receivers:
+    otlp:
+      grpc: {enabled: true, port: 4317}
+      http: {enabled: true, port: 4318}
+
 clusterMetrics:
+  # GOTCHA: this `collector:` and the three below are NOT optional any more. With one
+  # collector the chart auto-assigns every feature to it; the moment a second collector
+  # exists (alloy-receiver, above) the render hard-fails with "The Annotation Autodiscovery
+  # feature requires a collector to be assigned." Nothing about these features changed -
+  # they just have to say where they run now.
+  collector: alloy-metrics
   enabled: true
   controlPlane: {enabled: true}
   # Explicit: controlPlane.enabled would otherwise turn kube-proxy on, and its metrics stay on
@@ -114,6 +199,7 @@ clusterMetrics:
   kube-state-metrics: {metricsTuning: {useDefaultAllowList: false}}
 
 hostMetrics:
+  collector: alloy-metrics
   enabled: true
   linuxHosts:
     enabled: true   # defaults to false inside the subchart - both switches are needed
@@ -124,9 +210,11 @@ hostMetrics:
 # Scrapes anything annotated k8s.grafana.com/scrape: "true" - this is what picks up influxdb,
 # grafana, frigate, cloudflared, argocd, metallb, mosquitto and vmsingle itself.
 annotationAutodiscovery:
+  collector: alloy-metrics
   enabled: true
 
 integrations:
+  collector: alloy-metrics
   alloy:
     instances:
       - name: alloy
@@ -152,3 +240,27 @@ alloy-operator:
   resources: {requests: {cpu: 10m, memory: 128Mi}, limits: {memory: 256Mi}}   # p95 99Mi = 78% of the old 128Mi limit
 
 selfReporting: {enabled: false}
+
+# The Grafana Cloud credentials the gctraces destination reads, carried as an extraObject
+# because apps/k8s-monitoring/ is a values-only app with no kustomization of its own - the
+# same situation as apps/argocd/, and the same answer. Decrypted by the sealed-secrets
+# controller into ns monitoring, then read by the remote.kubernetes.secret component
+# declared in alloy-receiver's extraConfig above.
+#
+# `username` is the OTLP gateway's INSTANCE ID, which is a different number from Tempo's -
+# they are not interchangeable (verified: Tempo answers 401 for the OTLP id). Tempo's own
+# id and URL live in a separate secret in ns home, because Grafana runs there, not here.
+extraObjects:
+  - apiVersion: bitnami.com/v1alpha1
+    kind: SealedSecret
+    metadata:
+      name: grafana-cloud-otlp
+      namespace: monitoring
+    spec:
+      encryptedData:
+        password: AgCoWx1Kccm3HBVofIQ9b8GQ7udMtaK2XQemq3Ur/lOFNtu8MqmJIHN8KDcbKBgVoqP91hdG0EsAjlmG5M7WzVF0gRBkVdYzCTh4qqJnk2UYzLZwViJXVtjp1xST/cr1mlYvLQsqADrT1KsnBP7Oifs+slYRhb03c9mXnxxVF8eojCD1yAme3Z6u9/j/5Wu8gLHWiHo8V45tnQN4y3HRT8dI/VsYcN9APTcnIwH97M/WmBlXZiY36U/WcjdVQApH1kJr2j91mp7t+rPdvBigqAaOe4AdDOE6c8yM56J5yqeZj/ekCbpBzjH4FkKU7Kyh6qQ60VrBgX9vnZDwZA3nO2RsRV0cDvmxWVKd2K9fJdP9QwHjfFbZnO8EJlljIwZZKSPqRZJirlMJzBtUJ/8urJpRlAxGW6dToAi5zZdnAGoj86EL3uV5jEek86GK7W4CafjdYp8yJHn/RMCgZ7wnHZD50LCo8fM/1I+3xh0pOpGyKPMrqqmEw0wB8TfmWuVUIUy27k3wSh8dDWnjXGeawQ5Jk+lr5Nsi+bXP4ZXplbH76Ro1B1orSI/I58BMUmctIWIxdD4HijEBdrAYOzIjJ/qixHH0fkKDifxDOoNEsyjFsLiQLioZWtvmBkdDDBT2ReLjsmjOu2gLDDVkX7fPMREjsvFzJ22DlhNWFJa73Ktuu0/dp4Cn067zQnlibTaMqCl/OvG8kf2hG1TzvDw21WFWjTDjZFq8Bs2DrKVt8MnQxO29Od+xz0a6vMisDsOzMr1YSOuL7h19pUctJbtq70KWLY9I5NbnAEM6Bzy9tKz/sK6IGrS4T+YcNTnmT2Hcjn0Q5qIOmvM5u5qkRo5eAfTeSrOlGu+Qkpq++dfigo1QTzjbLMi2lZSC2v1auA==
+        username: AgAgaM7TiVODz2+faNKqLj9CYg9xHgDLQoUUhyhMNLhNg7jnW13pZmvTcEYdw9ujcHHr+SYwG5P/95jE0niCHJ50nFYFXA2S8yi9XgAPRSEYTvmQ+8uTIPeU7VixxPYajKe4B42TT+k+8no0g4fP+N9vC7bOEXoif0cMFJTiz2hfYeBiB116XxKI414MSt8CR1hqsi3U96RCTNSwJ3S2JptVbnuarkZcup9WHLWRu8lUjbBh9OpbzAULnppzN/aqb66Vase6eUIE6btfh5z3KDxBntV9C6uhyvd8jg9/FNhCCz72UkdhreyG9nX9t+R0gudUFUnCFDPIVrqKTyZHS2kKetxuq32DYqSyCTP25Z9Zh36+6oO2qeNywVSA+C5tZmWgf3Ra0lp4dyZySeZPs8Hhyf5G8MGs1GUqVq7P8YVDKLhvZG49PSuMAslozaGtU58U6qHcgCqr2IUTPpBuSsqKbPbfU755pe9HbNgQW+1ShSkHiV3Y1bMAgQDPZO46Z6zuNfXQUJuH5GL3FErmYCcXEGQJpn6FPIyPaLduktd8CVlVa5u13iOjFd6/crXaNP+J4frfb+oKe4k7Uz0sThXRoJTIfWTIG2gBC835X40dzEVI5Q9hm3xgvA5+lZRyGl/L/lgC+glCFaZUeascE3wCrm2z6zChCjwaFbKk2seXb+wu8X2F8EUORrMc3fYDNKVu1g3yLUow
+      template:
+        metadata:
+          name: grafana-cloud-otlp
+          namespace: monitoring

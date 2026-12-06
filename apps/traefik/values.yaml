@@ -122,6 +122,13 @@ metrics:
     # just "something on :443 was slow". Five routes, so the cardinality cost is nil.
     addRoutersLabels: true
     addServicesLabels: true
+    # Traefik's default latency buckets are only 0.1, 0.3, 1.2, 5.0 - four buckets, which
+    # makes histogram_quantile almost meaningless (a p95 lands somewhere in the 0.3-1.2
+    # gap and gets interpolated). These give real resolution at the scale a LAN proxy
+    # actually operates at. Cost is ~11 series per label combination instead of 5; with
+    # five routes that is on the order of 1k extra series against the 74.5k already
+    # stored, i.e. noise.
+    buckets: "0.005,0.01,0.025,0.05,0.1,0.25,0.5,1,2.5,5,10"
     # No ServiceMonitor/PodMonitor: there are no Prometheus Operator CRDs in this cluster.
     # Alloy's annotationAutodiscovery picks up the pod annotations above instead - the same
     # reasoning as the metallb chart's prometheus.* tree in argocd/apps/metallb.yaml.
@@ -152,3 +159,36 @@ ingressRoute:
 resources:
   requests: {cpu: 50m, memory: 96Mi}
   limits: {memory: 192Mi}
+
+# OTel tracing to the Alloy receiver, which forwards to Grafana Cloud.
+#
+# This is the payoff of routing public traffic through here too (see the tfvars comment):
+# one span per request with host, route, backend, status and latency, for LAN and internet
+# alike - which metrics alone cannot give you, because they cannot tell you WHICH request
+# was slow.
+#
+# Traefik also injects `traceparent` upstream, so Grafana and Argo CD - both configured to
+# propagate w3c - join the same trace. A slow dashboard then reads as one trace: edge ->
+# Grafana -> the datasource query that took the time.
+tracing:
+  serviceName: traefik
+  # Full sampling. Measured traffic is ~856 requests/hour, so this is a few hundred
+  # thousand spans a month against a 50GB/month allowance - sampling would save nothing and
+  # cost the ability to find the one slow request. Revisit if anything high-volume moves
+  # behind the Gateway.
+  sampleRate: 1.0
+  # Keep Traefik's internal routers out, same reasoning as metrics.addInternals.
+  addInternals: false
+  resourceAttributes:
+    deployment.environment: home
+  otlp:
+    enabled: true
+    grpc:
+      enabled: true
+      # Service created by the alloy-operator from the alloy-receiver collector in
+      # apps/k8s-monitoring/values.yaml. VERIFY this name against the live Service after
+      # the first sync: a wrong endpoint is not an error, it is silence.
+      endpoint: k8smon-alloy-receiver.monitoring.svc.cluster.local:4317
+      # Plaintext inside the cluster. The collector terminates nothing and the hop never
+      # leaves the pod network; TLS to Grafana Cloud is Alloy's job, not Traefik's.
+      insecure: true
