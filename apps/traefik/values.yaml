@@ -1,0 +1,154 @@
+# Traefik as a Gateway API controller. Consumed by argocd/apps/traefik.yaml.
+#
+# This is the first reverse proxy in the cluster. Before it, every web app was a raw MetalLB
+# VIP and all L7 routing happened at the Cloudflare edge. Traefik takes 80/443 on a single
+# VIP and routes by Host, so argocd (.221) and grafana (.222) give their addresses back.
+#
+# Deliberately NOT collapsing everything onto one IP: mosquitto keeps .220 and Frigate's
+# RTSP keeps .223. See the HTTPRoute comments and AGENTS.md - proxying either would cost
+# something real (mosquitto's externalTrafficPolicy: Local client-IP logging; Traefik's 60s
+# default readTimeout cutting long-lived RTSP streams).
+
+# Gateway API only. One routing dialect, so there is exactly one place to look when a
+# hostname does not resolve to the right backend.
+providers:
+  kubernetesGateway:
+    enabled: true
+    # experimentalChannel stays off: it is only needed for TCPRoute on Traefik 3.7, and we
+    # route HTTP exclusively. The standard-channel CRDs in apps/gateway-api are enough.
+    experimentalChannel: false
+  kubernetesCRD:
+    # No IngressRoute/Middleware CRDs. The cost of this choice is that Traefik's own
+    # dashboard cannot be published - Gateway API has no way to reference the internal
+    # `api@internal` service - so the dashboard stays off and is reached with
+    # `kubectl -n traefik port-forward deploy/traefik 9000:9000` when needed.
+    enabled: false
+  kubernetesIngress:
+    enabled: false
+
+# The chart creates an IngressClass named `traefik` with isDefaultClass: true even when the
+# Ingress provider is off. That is a trap: it would advertise Traefik as the cluster's
+# default ingress controller while nothing is watching Ingress objects, so any Ingress
+# created later would be admitted, get a class, and then silently never route.
+ingressClass:
+  enabled: false
+
+# The chart creates the GatewayClass (gatewayClass.enabled defaults true) and this Gateway.
+gateway:
+  enabled: true
+  listeners:
+    web:
+      port: 8000
+      protocol: HTTP
+      # Routes live in the namespace of the Service they point at, because a route's
+      # backendRefs may only target its own namespace without a ReferenceGrant. So the
+      # Gateway has to accept routes from everywhere rather than just ns traefik.
+      namespacePolicy: {from: All}
+    # Not in the chart defaults - a HTTPS listener needs certificateRefs, so the chart
+    # ships it commented out.
+    websecure:
+      port: 8443
+      protocol: HTTPS
+      namespacePolicy: {from: All}
+      certificateRefs:
+        # Issued by apps/cert-manager-config/certificate-traefik.yaml. Two wildcard SANs:
+        # *.matthenry87.com for the tunnel's origin leg, *.home.matthenry87.com for the LAN.
+        # The Secret must be in THIS namespace - Gateway API resolves certificateRefs only
+        # within the Gateway's own namespace.
+        - name: traefik-wildcard-tls
+
+ports:
+  web:
+    port: 8000
+    exposedPort: 80
+    http:
+      redirections:
+        # Blanket redirect to HTTPS, no per-host exceptions.
+        #
+        # This is why cloudflared must target https:// and not http:// (see
+        # terraform/cloudflare/terraform.tfvars). An HTTP origin behind this redirect sends
+        # the client back to the public hostname -> Cloudflare -> tunnel -> :80 -> redirect,
+        # i.e. an infinite loop. That is the same loop the tfvars comment already warns
+        # about for argocd-server's own TLS.
+        entryPoint: {to: websecure, scheme: https, permanent: true}
+  websecure:
+    port: 8443
+    exposedPort: 443
+    forwardedHeaders:
+      # cloudflared runs in the pod network, so trust X-Forwarded-For from there. Without
+      # this, every request arriving through the tunnel is attributed to cloudflared's pod
+      # IP in the access log, the metrics and the traces.
+      # LAN requests do not need it - externalTrafficPolicy: Local already preserves the
+      # real source address for those.
+      trustedIPs: [10.244.0.0/16]
+  metrics:
+    # Chart default. The chart's own comment about 9100 colliding with node-exporter only
+    # applies to hostNetwork; this is a pod port on the pod's own IP, and Traefik is not
+    # hostNetwork, so there is no collision with the node-exporter DaemonSet on host 9100.
+    port: 9100
+
+service:
+  annotations:
+    metallb.io/loadBalancerIPs: 192.168.50.221   # argocd-server's old address
+  spec:
+    type: LoadBalancer
+    # Preserve the real LAN client IP. This is load-bearing rather than cosmetic: the whole
+    # point of putting metrics and traces on this proxy is to know who asked for what, and
+    # the default `Cluster` policy SNATs every external request to the node IP.
+    #
+    # It is also why this VIP is not shared with mosquitto via metallb.io/allow-shared-ip -
+    # MetalLB requires sharers to either both use `Cluster` or point at the same pods, so
+    # sharing would force `Cluster` here and throw away exactly this.
+    externalTrafficPolicy: Local
+
+deployment:
+  replicas: 1
+  podAnnotations:
+    # Pod-level, not Service-level: the LoadBalancer Service does not expose the metrics
+    # port, and annotating both would double-scrape. One replica, so there is no risk of
+    # discovery alternating between pods.
+    # These are k8s.grafana.com/*, NOT prometheus.io/* - the latter are silently ignored.
+    k8s.grafana.com/scrape: "true"
+    k8s.grafana.com/metrics.portNumber: "9100"
+
+metrics:
+  # Keep Traefik's own internal routers (ping@internal, prometheus@internal, ...) out of the
+  # series. They answer health checks and the scrape itself, so they only add noise.
+  addInternals: false
+  prometheus:
+    addEntryPointsLabels: true
+    # Off by default. Worth turning on here: with Gateway API the router label is derived
+    # from the HTTPRoute, so this is what makes "which app was slow" answerable rather than
+    # just "something on :443 was slow". Five routes, so the cardinality cost is nil.
+    addRoutersLabels: true
+    addServicesLabels: true
+    # No ServiceMonitor/PodMonitor: there are no Prometheus Operator CRDs in this cluster.
+    # Alloy's annotationAutodiscovery picks up the pod annotations above instead - the same
+    # reasoning as the metallb chart's prometheus.* tree in argocd/apps/metallb.yaml.
+    serviceMonitor: {enabled: false}
+    prometheusRule: {enabled: false}
+
+# JSON so the lines are greppable with jq when a route misbehaves. There is no log pipeline
+# in this cluster (podLogs is not enabled in k8s-monitoring), so these are for
+# `kubectl -n traefik logs deploy/traefik` only.
+accessLog:
+  enabled: true
+  format: json
+  addInternals: false
+
+log:
+  level: INFO
+  format: json
+
+# Gateway API cannot route to api@internal, so there is nothing to attach the dashboard to.
+ingressRoute:
+  dashboard:
+    enabled: false
+  healthcheck:
+    enabled: false
+
+# requests for cpu and memory, limit for memory only - never a cpu limit. First-guess
+# numbers for ~1k requests/hour; re-measure with `kubectl top` after a week.
+resources:
+  requests: {cpu: 50m, memory: 96Mi}
+  limits: {memory: 192Mi}

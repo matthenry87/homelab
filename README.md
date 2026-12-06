@@ -183,13 +183,15 @@ cluster cannot be rebuilt.**
 | | Service | Role | On the LAN | On the internet |
 | :-: | --- | --- | --- | --- |
 | <img src="https://cdn.simpleicons.org/homeassistant/18BCF2" width="18"> | [Home Assistant](apps/home-assistant/) `2026.11.3` | The reason the cluster exists | `192.168.50.10:8123` (hostNetwork) | `ha` · `ha-mobile` |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/blakeblackshear/frigate/dev/docs/static/img/branding/logo-dark.svg"><img src="https://raw.githubusercontent.com/blakeblackshear/frigate/dev/docs/static/img/branding/logo.svg" width="18" alt=""></picture> | [Frigate](apps/frigate/) `0.18.3` | NVR with OpenVINO detection on the iGPU | `192.168.50.223:5000` | `frigate` → `:8971` |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/blakeblackshear/frigate/dev/docs/static/img/branding/logo-dark.svg"><img src="https://raw.githubusercontent.com/blakeblackshear/frigate/dev/docs/static/img/branding/logo.svg" width="18" alt=""></picture> | [Frigate](apps/frigate/) `0.18.3` | NVR with OpenVINO detection on the iGPU | `frigate.home` · RTSP `192.168.50.223:8554` | `frigate` → `:8971` |
 | <img src="https://cdn.simpleicons.org/eclipsemosquitto/3C5280/8CA3C7" width="18"> | [Mosquitto](apps/mosquitto/) `2.0.23` | MQTT broker, one user per client | `192.168.50.220:1883` | — |
 | <img src="https://cdn.simpleicons.org/influxdb/22ADF6" width="18"> | [InfluxDB](apps/influxdb/) `1.11.8` | Home Assistant's long-term state history | ClusterIP `:8086` | — |
 | <img src="https://github.com/VictoriaMetrics.png?size=120" width="18"> | [VictoriaMetrics](argocd/apps/victoria-metrics.yaml) | Metrics store, 3-month retention, 30 Gi | ClusterIP `:8428` | — |
-| <img src="https://cdn.simpleicons.org/grafana/F46800" width="18"> | [Grafana](apps/grafana/) `12.4.15` | Dashboards and datasources, [provisioned from git](apps/grafana/dashboards/) | `192.168.50.222` | `grafana` |
+| <img src="https://cdn.simpleicons.org/grafana/F46800" width="18"> | [Grafana](apps/grafana/) `12.4.15` | Dashboards and datasources, [provisioned from git](apps/grafana/dashboards/) | `grafana.home` | `grafana` |
 | <img src="https://cdn.simpleicons.org/grafana/F46800" width="18"> | [Alloy](apps/k8s-monitoring/values.yaml) | Scrapes the cluster into VictoriaMetrics | — | — |
-| <img src="https://cdn.simpleicons.org/argo/EF7B4D" width="18"> | [Argo CD](apps/argocd/) `10.18.0` | Reconciles everything in this repo | `192.168.50.221` | `argocd` |
+| <img src="https://cdn.simpleicons.org/traefikproxy/24A1C1" width="18"> | [Traefik](apps/traefik/) `v3.7.19` | Gateway API controller - every web app on one VIP, routed by Host | `192.168.50.221` → `*.home` | the tunnel's origin |
+| <img src="https://cdn.simpleicons.org/letsencrypt/003A70/FFFFFF" width="18"> | [cert-manager](argocd/apps/cert-manager.yaml) `v1.21.3` | Let's Encrypt wildcard via Cloudflare DNS-01 | — | — |
+| <img src="https://cdn.simpleicons.org/argo/EF7B4D" width="18"> | [Argo CD](apps/argocd/) `10.18.0` | Reconciles everything in this repo | `argocd.home` | `argocd` |
 | <img src="https://cdn.simpleicons.org/cloudflare/F38020" width="18"> | [cloudflared](apps/cloudflared/) `2026.11.1` | Outbound-only tunnel, 2 replicas | — | the tunnel itself |
 | <img src="https://cdn.simpleicons.org/tailscale/242424/FFFFFF" width="18"> | [Tailscale](apps/tailscale/) `v1.90.9` | Subnet router advertising `192.168.50.0/24` | — | tailnet only |
 | 📷 | [wyze-bridge](apps/wyze-bridge/) | Wyze cameras → RTSP and snapshots for HA | `:1984` / `:8554` | — |

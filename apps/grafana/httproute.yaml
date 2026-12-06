@@ -1,0 +1,33 @@
+# Grafana behind the Traefik Gateway.
+#
+# This route lives in ns `home`, beside the Service it points at, not in ns `traefik`: a
+# route's backendRefs may only target Services in its own namespace unless there is a
+# ReferenceGrant, and a grant per app buys nothing. The Gateway's listeners are therefore
+# `allowedRoutes.namespaces.from: All`.
+#
+# Both hostnames on one route, so the public path and the LAN path are the same code path:
+#   grafana.matthenry87.com       -> Cloudflare -> tunnel -> cloudflared -> Traefik
+#   grafana.home.matthenry87.com  -> DNS-only A record -> 192.168.50.221 -> Traefik
+# That is what makes Traefik's metrics and traces cover internet traffic too. If cloudflared
+# still pointed at the Service DNS name, tracing would only ever see LAN requests.
+#
+# Pinned to the websecure listener. The web listener redirects to HTTPS at the entrypoint,
+# before routing, so attaching there would be dead weight and would muddy the route status.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: grafana
+  namespace: home
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: traefik
+      sectionName: websecure
+  hostnames:
+    - grafana.matthenry87.com
+    - grafana.home.matthenry87.com
+  rules:
+    # Port 80, not 3000: the Service maps 80 -> 3000.
+    - backendRefs:
+        - name: grafana
+          port: 80

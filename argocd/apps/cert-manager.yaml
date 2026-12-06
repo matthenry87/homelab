@@ -48,3 +48,9 @@ spec:
     # No CreateNamespace: ns cert-manager is owned by apps/namespaces/home.yaml, because
     # cert-manager-config also deploys into it.
     syncOptions: [ServerSideApply=true]
+    # See the matching comment in argocd/apps/traefik.yaml. This one is not hypothetical:
+    # on the very first sync of #21 this app failed four times with
+    # `namespaces "cert-manager" not found`, because `namespaces` (wave -6) was still
+    # Synced/Healthy at the previous commit and so satisfied the wave gate without having
+    # created the namespace yet.
+    retry: {limit: 10, backoff: {duration: 15s, factor: 2, maxDuration: 3m}}

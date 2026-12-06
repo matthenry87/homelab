@@ -76,22 +76,46 @@ spec:
         - {name: shm, emptyDir: {medium: Memory, sizeLimit: 512Mi}}
         - {name: cache, emptyDir: {medium: Memory, sizeLimit: 1Gi}}
 ---
+# Two Services on purpose, split when Traefik took over the web UI.
+#
+# A Service of type LoadBalancer publishes EVERY one of its ports on the external IP, so
+# while 5000 shared a Service with 8554 there was no way to keep RTSP on the LAN without
+# also keeping port 5000 there - and 5000 reports every caller as
+# {"username":"anonymous","role":"admin"}, which made every device on the LAN a Frigate
+# admin. Splitting is what fixes that: 5000 and 8971 are now cluster-internal only.
 apiVersion: v1
 kind: Service
 metadata:
   name: frigate
   namespace: frigate
   annotations:
-    metallb.io/loadBalancerIPs: 192.168.50.223
     # 0.18 serves Prometheus metrics unconditionally on the unauthenticated port, so no
     # credentials and no config change are needed. Non-standard path.
     k8s.grafana.com/scrape: "true"
     k8s.grafana.com/metrics.portNumber: "5000"
     k8s.grafana.com/metrics.path: /api/metrics
 spec:
-  type: LoadBalancer
+  # ClusterIP. 5000 stays for Home Assistant and the Alloy scrape; 8971 is the Gateway's
+  # backend (see httproute.yaml). Neither is on the LAN any more.
+  type: ClusterIP
   selector: {app: frigate}
   ports:
     - {name: http, port: 5000, targetPort: 5000}
-    - {name: auth, port: 8971, targetPort: 8971}   # authenticated; tunnel origin
+    - {name: auth, port: 8971, targetPort: 8971}   # authenticated; Gateway backend
+---
+# RTSP keeps its own VIP and is deliberately NOT proxied. Traefik's entrypoints default to
+# readTimeout 60s / idleTimeout 180s, which would cut a held-open stream, and a TCP proxy
+# can only carry RTSP in TCP-interleaved mode - a client that insists on UDP transport
+# breaks. Direct is both simpler and strictly more compatible.
+apiVersion: v1
+kind: Service
+metadata:
+  name: frigate-rtsp
+  namespace: frigate
+  annotations:
+    metallb.io/loadBalancerIPs: 192.168.50.223
+spec:
+  type: LoadBalancer
+  selector: {app: frigate}
+  ports:
     - {name: rtsp, port: 8554, targetPort: 8554}

@@ -109,3 +109,38 @@ variable "access_session_duration" {
   type        = string
   default     = "24h"
 }
+
+variable "lan_vip" {
+  description = <<-EOT
+    The MetalLB address the Traefik Gateway answers on, which every LAN hostname in
+    `lan_apps` points at. 192.168.50.221 - argocd-server's old address, taken over rather
+    than freed, so an old bookmark to that IP still connects (it just gets a 404, because
+    Traefik routes by Host).
+
+    Must stay in step with the `metallb.io/loadBalancerIPs` annotation in
+    apps/traefik/values.yaml. Nothing checks that for you.
+  EOT
+  type        = string
+
+  validation {
+    condition     = can(regex("^192\\.168\\.50\\.[0-9]{1,3}$", var.lan_vip))
+    error_message = "Must be an address on the LAN, 192.168.50.x - a public IP here would publish a routable host."
+  }
+}
+
+variable "lan_apps" {
+  description = <<-EOT
+    Apps to give a LAN hostname to. Each entry "foo" creates an unproxied A record
+    foo.home.<zone_name> pointing at `lan_vip`, so the app is reachable on the LAN by name
+    through the Traefik Gateway.
+
+    Only list apps that actually have an HTTPRoute. A name here with no matching route
+    resolves fine and then answers 404 from Traefik, which looks like a DNS problem and
+    is not.
+
+    Home Assistant is deliberately absent: it runs with hostNetwork and is reached directly
+    at 192.168.50.10:8123, not through the Gateway.
+  EOT
+  type        = list(string)
+  default     = []
+}

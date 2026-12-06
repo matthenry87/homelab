@@ -1,5 +1,5 @@
 # LAN IPs for LoadBalancer services. Keep this range out of the router's DHCP handouts / reservations.
-# .220 mosquitto, .221 argocd, .222 grafana, .223 frigate
+# .220 mosquitto, .221 traefik (every web app, routed by Host), .223 frigate RTSP
 # NOTE: the router still hands out DHCP leases in this range (a Wyze cam holds .228).
 # Set the ASUS DHCP pool to end at .199 before widening this.
 apiVersion: metallb.io/v1beta1
