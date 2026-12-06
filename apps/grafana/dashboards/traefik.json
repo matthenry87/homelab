@@ -198,7 +198,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(traefik_router_request_duration_seconds_bucket{job=~\".*traefik.*\", router!~\"httproute-home-home-assistant-.*\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(traefik_router_request_duration_seconds_bucket{job=~\".*traefik.*\", le!=\"+Inf\"}[$__rate_interval])))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -259,7 +259,7 @@
           "titleSize": 13
         }
       },
-      "description": "Time Traefik spent on a routed request. Buckets are set explicitly in apps/traefik/values.yaml - Traefik's four defaults (0.1/0.3/1.2/5.0) are too coarse for a quantile to mean anything. Home Assistant's route is excluded: its websocket is one request that lasts the whole session, which would put this number in the hours.",
+      "description": "p95 among requests that finished inside the top bucket (10s). Buckets are set explicitly in apps/traefik/values.yaml - Traefik's four defaults (0.1/0.3/1.2/5.0) are too coarse for a quantile to mean anything. Anything longer than 10s is counted in 'Requests past the top bucket' instead of distorting this; that is mostly websockets, which Traefik times as one request lasting the whole session. The router histogram is used rather than the entrypoint one because only it can be split per route; the difference is requests that matched no route (bare-IP 404s).",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -763,7 +763,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le, router) (rate(traefik_router_request_duration_seconds_bucket{job=~\".*traefik.*\", router!~\"httproute-home-home-assistant-.*\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le, router) (rate(traefik_router_request_duration_seconds_bucket{job=~\".*traefik.*\", le!=\"+Inf\"}[$__rate_interval])))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -845,7 +845,7 @@
           "maxHeight": 600
         }
       },
-      "description": "Per-route p95. Grafana is normally the slow one here because a dashboard load fans out into datasource queries; that is the case where the trace for the same request tells you which query, and this panel only tells you that it happened. Home Assistant is absent on purpose - see NO_WS in build_traefik.py. Router/service labels are named by the Gateway API provider: httproute-<ns>-<route>-gw-traefik-traefik-gateway-ep-<listener>-0-<hash>@kubernetesgateway. Verified live 2026-12-06.",
+      "description": "Per-route p95, over requests that finished inside 10s. Grafana is usually the slow one, and the reason is worth knowing: part of it is a dashboard load fanning out into datasource queries, which is the case where the trace for the same request tells you WHICH query - but part of it is Grafana Live's websocket, which is why the +Inf bucket is dropped here (see JB in build_traefik.py) rather than any route being singled out. Router/service labels are named by the Gateway API provider: httproute-<ns>-<route>-gw-traefik-traefik-gateway-ep-<listener>-0-<hash>@kubernetesgateway. Verified live 2026-12-06.",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -855,6 +855,79 @@
     },
     {
       "id": 12,
+      "type": "bargauge",
+      "title": "Requests past the top bucket (since Traefik started)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sum by (router) (traefik_router_request_duration_seconds_bucket{job=~\".*traefik.*\", le=\"+Inf\"}) - sum by (router) (traefik_router_request_duration_seconds_bucket{job=~\".*traefik.*\", le=\"10.0\"})",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{router}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#60A5FA"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "0",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "lcd",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "auto",
+        "sizing": "auto",
+        "minVizWidth": 8,
+        "minVizHeight": 16,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 14,
+          "titleSize": 12
+        }
+      },
+      "description": "What the latency panels above leave out: requests that took longer than the 10s top bucket. A websocket session lands here when it closes, so a number roughly equal to the day's browser tabs is the expected reading, not a fault - Grafana Live and Home Assistant's frontend both hold one open. It earns its place as the check that the exclusion is hiding only sockets: a count climbing on a route nobody is sitting on means real requests are running past 10s, and the trace for one of them will say why. Plain counter values, not increase() - the series are hours old and extrapolation over 24h inflated this by 100x - so it resets whenever the Traefik pod restarts. Router/service labels are named by the Gateway API provider: httproute-<ns>-<route>-gw-traefik-traefik-gateway-ep-<listener>-0-<hash>@kubernetesgateway. Verified live 2026-12-06.",
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 13
+      }
+    },
+    {
+      "id": 13,
       "type": "timeseries",
       "title": "Status codes",
       "datasource": {
@@ -1004,11 +1077,11 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 13
+        "y": 18
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "type": "timeseries",
       "title": "Entrypoint throughput",
       "datasource": {
@@ -1140,11 +1213,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 13
+        "y": 18
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "type": "bargauge",
       "title": "Backend retries (24h)",
       "datasource": {
@@ -1220,24 +1293,24 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 13
+        "y": 18
       }
     },
     {
       "type": "row",
       "title": "Entrypoints, TLS and the proxy itself",
-      "id": 15,
+      "id": 16,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 20
+        "y": 25
       },
       "panels": []
     },
     {
-      "id": 16,
+      "id": 17,
       "type": "timeseries",
       "title": "Requests/s by entrypoint",
       "datasource": {
@@ -1326,11 +1399,11 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 21
+        "y": 26
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "type": "timeseries",
       "title": "TLS handshakes/s by version",
       "datasource": {
@@ -1419,11 +1492,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 21
+        "y": 26
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "type": "table",
       "title": "Certificates served",
       "datasource": {
@@ -1536,11 +1609,11 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 21
+        "y": 26
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "type": "timeseries",
       "title": "Open connections by entrypoint",
       "datasource": {
@@ -1629,11 +1702,11 @@
         "h": 6,
         "w": 8,
         "x": 0,
-        "y": 28
+        "y": 33
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "type": "timeseries",
       "title": "Traefik memory",
       "datasource": {
@@ -1764,11 +1837,11 @@
         "h": 6,
         "w": 8,
         "x": 8,
-        "y": 28
+        "y": 33
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "type": "timeseries",
       "title": "Config reloads (cumulative)",
       "datasource": {
@@ -1858,7 +1931,7 @@
         "h": 6,
         "w": 8,
         "x": 16,
-        "y": 28
+        "y": 33
       }
     }
   ],
