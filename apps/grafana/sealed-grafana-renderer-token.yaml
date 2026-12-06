@@ -1,0 +1,15 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  creationTimestamp: null
+  name: grafana-renderer-token
+  namespace: home
+spec:
+  encryptedData:
+    token: AgBq/NzM9bMxldGhlq6q1zhqEawnJv+xVTiRmsWwrUGT+46P8Bphe27BPV5tnN3NDIk1HxEPeBlrIPq7UGWE8DUOzCZ1KaOPJQmtKlNe2tTJFSIjJ8XWu8Y1CNnbz01LxOplIYncdzQJBTN5eLax4hCP5wGDnyMPtYOk+dhT6RiY/XBMp/z8Nc7RxVFBy7ypG9SiZPoBwITKV7vWxujJhWeXKe1mDJo8EZPZgnIwpI2+9Vsp32xQKMfoRKAQXcEKdD+0DNekAa7d0DnynH5BVGDOOOOrJ7WDRIbv/p1Ih043sG1l1aIVhUG0c7ZLMYl6ynZj9LGSMLXJ0AFC/0y1+3kVbfiVxWqba2WNGsEi0ogcp1Ewg/DHB+v82oJEI6NBhXN7ggBX5qpoVqDFbXlr8WO4aNzacvqxksSCPtuotVRqNZ3J2vGD2ZrQINUzTa41PUXqsBamBMOtRyxcbxA1ZVFA8uFDSKmOZmV4eu2qHCeCqqsHv5BXBpa86kBUpEAmN9VSVUmR+E3wyCy+/5wwQOR9p/zA7ExSHOalcIW7ipSQL4YIfmd+fWO2+6+ZLEkK3wF/tbfPbqUtaTD69LDUDGBOVEFZOOabK29iA6hGLPY/jp8wiw8nsjLgxUzMcLQuQ1ZoKJVh1oRBPup1rPziAhnVmwAKr7ffo/rKX2m8f6KwDsitPAYaGravwiZv98K7W28aD2w9zwwYsSv0Pq0/H9q7vAMYP1rJOVnVZWIVnW+FPxe4w6WfleOuSEF8DZn7TTKVMA2mzlKwevGxxa0YOWpQ
+  template:
+    metadata:
+      creationTimestamp: null
+      name: grafana-renderer-token
+      namespace: home
