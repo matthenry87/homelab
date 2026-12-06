@@ -1,0 +1,15 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  creationTimestamp: null
+  name: cloudflare-analytics-token
+  namespace: monitoring
+spec:
+  encryptedData:
+    token: AgBK1bkibVsdAjNl5pc1U/Ly5RYe4HwS7XGHvf0P74ffYmmnHTenr8KEM35sCwbmTirSHs+9ltRR3zmk/u/991otFUrNkQROGdF6h2akDPOvY7gAwt+vTzkKKbTXn/zOqsm95BMhP5m/117SUt/h/aAQQgNLxqRHSgBef/ixw+BTqtXDK+29ML4+SB5ZnDL1IpVtKX2bWHiY5rmTUQ5HLAVZF1sxkTktVw2sQkRbM7jf8OE7fSmo4rLlDLS5F19XwYnwzkScnRkfBd5VbPUAzB8Fc16bpnPlGP9qgQvxFwY0tgE2y/yhvTh7FoOE0nykqCiTipelkemgv321fTx4whc2UQD7fTvqDJIcPHl3Q//UtC4hPFR98WYVcB+qiCpGY+GUT9FMV6ar/NUYTH62GMZDUZ6BJS3uJrT6IxSmQcp/NDL8sl9hBw/uRms8MasA6TP8TNMzfBsUHSSgBJ87DxT7sG9fw0MwVc0DK1IqtIaX8ywcUjkpxCeQDGDBo6VefkAF9PsFu6SgVVuRcApEbGxpMM8yFjg2V9K7RIrKialFS9FCC4AtcwWQq8snJbxuf+lHMJNiCShv0opl22CVsIzk51gU9YtefIHm5Kg1u+2xuVYKX4QC+N7ogMcoLdOkG/nm7QA/ac3KyY2ls/KVwX7bvkCxOZQmelRou1rSut3VjVNvBEvV1C7T1YNEbp0mQ57+hYYJT/ovkfrUbZDRwT0A2c3ffPuS46TasbQKQE10ESdW6MCVnm2P0Dw8SMCBaoYuElq2HQ==
+  template:
+    metadata:
+      creationTimestamp: null
+      name: cloudflare-analytics-token
+      namespace: monitoring
