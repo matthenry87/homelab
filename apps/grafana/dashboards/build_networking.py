@@ -5,10 +5,19 @@ Edge to NIC: Cloudflare tunnel, WAN probes, host interfaces, sockets, DNS and th
 cluster overlay. Shares its panel builders and palette with the Talos dashboard
 (_panels.py) so the two read as one system.
 
-Writes two files:
-  networking.json            - plain dashboard JSON, for the Grafana ConfigMap
-  networking-dashboard.yaml  - the same spec wrapped as a dashboard.grafana.app
-                               resource, for `gcx resources push`
+Writes one file, networking.json, for the Grafana ConfigMap.
+
+It used to write a second `networking-dashboard.json` as a dashboard.grafana.app
+resource, so the dashboard could be pushed with `gcx resources push` before its PR had
+landed. That is why there were TWO "Homelab Networking - Edge to NIC" dashboards in
+Grafana: the pushed one took uid `networking`, and this file carried no uid at all, so
+provisioning imported its own copy under a generated uid (bdc97d5a-...) and the two could
+never reconcile. Confirmed from Grafana's unified storage, where the pushed copy was
+annotated `managedBy: kubectl` / `managerId: gcx` with a sourcePath under /private/tmp,
+and the provisioned one `managedBy: classic-file-provisioning`.
+
+So: the push path is gone and the uid below is explicit. Git is the only way a dashboard
+reaches Grafana, which is what the other two builders already assumed.
 
 Every query here was run against the live VictoriaMetrics before it became a panel.
 The only panels that can be empty are the blackbox ones, which need PR #15 merged;
@@ -574,6 +583,18 @@ L.add([
 
 # ─────────────────────────── ASSEMBLY ───────────────────────────
 spec = {
+    # Explicit, and the fix for the duplicate: without a uid here the file provisioner
+    # invents one per import, so this dashboard could never be the same object as the one
+    # that was pushed to uid `networking`. Keeping `networking` preserves the /d/networking
+    # URL, which is the copy that was bookmarked.
+    #
+    # It must stay DIFFERENT from its folder uid (`networking-folder`). Grafana's
+    # browse-dashboards page builds a tree keyed by uid, so a dashboard whose uid equals its
+    # parent folder's becomes its own parent and the folder page dies with "RangeError:
+    # Maximum call stack size exceeded" in DashboardListPage - while /d/<uid> still loads
+    # perfectly, which makes it look like a folder permissions problem. Same convention as
+    # k8s-folder / talos-k8s-cluster.
+    "uid": "networking",
     "title": "Homelab Networking — Edge to NIC",
     "description": "Every networking signal this cluster produces: Cloudflare tunnel and "
                    "edge POPs, WAN probes, host NIC, sockets and TCP health, CoreDNS, and "
@@ -629,23 +650,6 @@ if __name__ == "__main__":
         json.dump(spec, f, indent=2, ensure_ascii=False)
         f.write("\n")
 
-    # The folder uid MUST differ from the dashboard uid. Grafana's browse-dashboards page
-    # builds a tree keyed by uid, so a dashboard whose uid equals its parent folder's uid
-    # becomes its own parent: opening the folder dies with "RangeError: Maximum call stack
-    # size exceeded" in DashboardListPage, while /d/<uid> still loads fine. Hence the
-    # `-folder` suffix, the same convention as the existing k8s-folder / talos-k8s-cluster.
-    resource = {
-        "apiVersion": "dashboard.grafana.app/v1beta1",
-        "kind": "Dashboard",
-        "metadata": {"name": "networking",
-                     "annotations": {"grafana.app/folder": "networking-folder"}},
-        "spec": dict(spec, uid="networking"),
-    }
-    with open("networking-dashboard.json", "w") as f:
-        json.dump(resource, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-
     npanels = len([p for p in L.panels if p["type"] != "row"])
     nrows = len([p for p in L.panels if p["type"] == "row"])
-    print(f"wrote networking.json + networking-dashboard.json: "
-          f"{npanels} panels in {nrows} rows, max y={L.y}")
+    print(f"wrote networking.json: {npanels} panels in {nrows} rows, max y={L.y}")
