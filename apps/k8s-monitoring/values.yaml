@@ -42,6 +42,10 @@ collectors:
     # Talos runs etcd as a machined service, so there is NO etcd pod in Kubernetes and the
     # chart's etcd integration (which discovers pods) can never find it. A static target is
     # the only route. Needs talos/patches/05-controlplane-metrics.yaml applied first.
+    # Also carries the blackbox probes. Those are multi-target scrapes: the address is always
+    # the exporter, and __param_target / __param_module become the ?target=&module= query that
+    # tells it what to probe. `instance` is set explicitly on each target, or every series would
+    # be labelled with the exporter's own address and the legends would be unreadable.
     extraConfig: |-
       prometheus.scrape "etcd" {
         targets = [{
@@ -49,6 +53,46 @@ collectors:
           instance    = "talos-m920q",
         }]
         job_name        = "integrations/etcd"
+        scheme          = "http"
+        scrape_interval = "60s"
+        forward_to      = [prometheus.remote_write.vm.receiver]
+      }
+
+      prometheus.scrape "blackbox_icmp" {
+        targets = [
+          {__address__ = "blackbox.monitoring.svc.cluster.local:9115", __param_module = "icmp", __param_target = "192.168.50.1", instance = "gateway"},
+          {__address__ = "blackbox.monitoring.svc.cluster.local:9115", __param_module = "icmp", __param_target = "1.1.1.1", instance = "cloudflare-dns"},
+          {__address__ = "blackbox.monitoring.svc.cluster.local:9115", __param_module = "icmp", __param_target = "8.8.8.8", instance = "google-dns"},
+        ]
+        job_name        = "integrations/blackbox"
+        metrics_path    = "/probe"
+        scheme          = "http"
+        scrape_interval = "60s"
+        forward_to      = [prometheus.remote_write.vm.receiver]
+      }
+
+      prometheus.scrape "blackbox_http" {
+        targets = [
+          // access = false, so this is the one hostname whose probe really traverses
+          // edge -> tunnel -> cloudflared -> origin. Treat it as the tunnel's end-to-end test.
+          {__address__ = "blackbox.monitoring.svc.cluster.local:9115", __param_module = "http_2xx", __param_target = "https://ha.matthenry87.com", instance = "ha-public (end-to-end)"},
+          // Access-gated: answers 302 at the edge, so this proves DNS + edge only.
+          {__address__ = "blackbox.monitoring.svc.cluster.local:9115", __param_module = "http_edge_302", __param_target = "https://grafana.matthenry87.com", instance = "grafana-public (edge only)"},
+        ]
+        job_name        = "integrations/blackbox"
+        metrics_path    = "/probe"
+        scheme          = "http"
+        scrape_interval = "60s"
+        forward_to      = [prometheus.remote_write.vm.receiver]
+      }
+
+      prometheus.scrape "blackbox_dns" {
+        targets = [
+          {__address__ = "blackbox.monitoring.svc.cluster.local:9115", __param_module = "dns_a", __param_target = "192.168.50.1:53", instance = "router-resolver"},
+          {__address__ = "blackbox.monitoring.svc.cluster.local:9115", __param_module = "dns_a", __param_target = "1.1.1.1:53", instance = "cloudflare-resolver"},
+        ]
+        job_name        = "integrations/blackbox"
+        metrics_path    = "/probe"
         scheme          = "http"
         scrape_interval = "60s"
         forward_to      = [prometheus.remote_write.vm.receiver]
