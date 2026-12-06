@@ -37,6 +37,20 @@ spec:
             - {name: GF_SERVER_ROOT_URL, value: "https://grafana.matthenry87.com/"}
             - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
             - {name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false"}
+            # OTel tracing to the Alloy receiver, which forwards to Grafana Cloud.
+            # Spans for HTTP requests and datasource queries.
+            #
+            # propagation=w3c is the load-bearing part: Traefik injects `traceparent`, and
+            # w3c is what makes Grafana continue that trace instead of starting its own.
+            # Without it you get two unrelated traces and no way to see that the edge
+            # latency and the slow query are the same request.
+            - {name: GF_TRACING_OPENTELEMETRY_OTLP_ADDRESS, value: "k8smon-alloy-receiver.monitoring.svc.cluster.local:4317"}
+            - {name: GF_TRACING_OPENTELEMETRY_OTLP_PROPAGATION, value: "w3c"}
+            - {name: GF_TRACING_OPENTELEMETRY_OTLP_INSECURE, value: "true"}
+            # const/1 = sample everything. Same reasoning as Traefik's sampleRate: the
+            # volume here is a handful of requests a minute.
+            - {name: GF_TRACING_OPENTELEMETRY_SAMPLER_TYPE, value: "const"}
+            - {name: GF_TRACING_OPENTELEMETRY_SAMPLER_PARAM, value: "1"}
             # Image rendering, see renderer.yaml.
             - {name: GF_RENDERING_SERVER_URL, value: "http://grafana-renderer.home.svc.cluster.local:8081/render"}
             # The URL the renderer's browser is told to load. It MUST be the in-cluster
@@ -48,6 +62,10 @@ spec:
               valueFrom: {secretKeyRef: {name: grafana-renderer-token, key: token}}
           envFrom:
             - secretRef: {name: grafana-admin}
+            # GC_TEMPO_URL / GC_TEMPO_USER / GC_TEMPO_TOKEN, interpolated into the Tempo
+            # entry in datasources.yaml. Kept out of the provisioning file so the stack's
+            # identity stays out of a public repo.
+            - secretRef: {name: grafana-cloud-tempo}
           resources: {requests: {cpu: 50m, memory: 448Mi}, limits: {memory: 1Gi}}   # p95 339Mi/42m over 9h
           readinessProbe: {httpGet: {path: /api/health, port: 3000}, initialDelaySeconds: 15, periodSeconds: 20}
           volumeMounts:

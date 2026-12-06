@@ -15,6 +15,40 @@ destinations:
     type: prometheus
     url: http://vmsingle.monitoring.svc.cluster.local:8428/api/v1/write
 
+  # Traces go off-box to Grafana Cloud's free tier (50GB/month, 14-day retention) rather
+  # than to a Tempo pod here. Three reasons: no node RAM or NVMe to find on a box that is
+  # already carrying frigate-media on the same disk, nothing new to back up, and traces
+  # survive the unexplained hard resets instead of dying with the node.
+  #
+  # The URL is the shared regional gateway - it carries no account identifier, so it is fine
+  # in a public repo. The instance ID and token are not: they come from the SealedSecret
+  # `grafana-cloud-otlp`, read by the remote.kubernetes.secret component declared in
+  # alloy-receiver's extraConfig below.
+  #
+  # GOTCHA, and the reason for usernameFrom/passwordFrom rather than a `secret:` block:
+  # declaring an EXTERNAL secret (`secret: {create: false, name: ...}`) makes
+  # secrets.usesSecret return true for EVERY key the otlp destination knows about, not just
+  # the ones provided. The render then emits `X-Scope-OrgID` from data["tenantId"] and a tls
+  # block reading data["ca"]/["cert"]/["key"] - keys that do not exist in our secret, which
+  # Alloy fails to evaluate at runtime. The *From form sidesteps it: the destination stays
+  # "embedded", so unset keys render as nothing. Verified by rendering both ways.
+  gctraces:
+    type: otlp
+    url: https://otlp-gateway-ZONE.grafana.net/otlp
+    protocol: http
+    # Metrics stay local - OTLP metrics, if anything ever sends them, go to VictoriaMetrics
+    # via the vm destination above. Logs must be enabled even though nothing sends OTLP
+    # logs: applicationObservability hard-fails the render without a logs-capable
+    # destination ("No destinations found that can accept logs from the Application
+    # Observability feature"). It is inert, not load-bearing.
+    metrics: {enabled: false}
+    logs: {enabled: true}
+    traces: {enabled: true}
+    auth:
+      type: basic
+      usernameFrom: convert.nonsensitive(remote.kubernetes.secret.grafana_cloud.data["username"])
+      passwordFrom: remote.kubernetes.secret.grafana_cloud.data["password"]
+
 collectors:
   alloy-metrics:
     # singleton => controller.type: deployment, replicas: 1.
@@ -98,7 +132,58 @@ collectors:
         forward_to      = [prometheus.remote_write.vm.receiver]
       }
 
+  # The OTLP receiver. A second collector, which is what makes the `collector:` lines on
+  # every feature below suddenly mandatory - see the comment on clusterMetrics.
+  #
+  # presets: [singleton] is required, not tuning, for the same reason as alloy-metrics: the
+  # collector defaults to a DaemonSet and the chart's clustering validation hard-fails that.
+  # No sizing preset - presets deep-merge, so one would leave a limits.cpu alive in the
+  # render, which this repo forbids.
+  alloy-receiver:
+    enabled: true
+    presets: [singleton]
+    alloy:
+      # First guess. Traefik at ~1k requests/hour with sampleRate 1.0 is a trivial span
+      # volume; re-measure before trusting these.
+      resources:
+        requests: {cpu: 50m, memory: 192Mi}
+        limits: {memory: 384Mi}
+      # The feature below opens the listeners inside the pod; these publish them on the
+      # Service so apps can reach them. Both are needed.
+      extraPorts:
+        - {name: otlp-grpc, port: 4317, targetPort: 4317, protocol: TCP}
+        - {name: otlp-http, port: 4318, targetPort: 4318, protocol: TCP}
+    # Holds the Grafana Cloud credentials for the gctraces destination. This lands at the
+    # root of the generated config, the same scope as the destination's
+    # otelcol.auth.basic - which is why the *From expressions above can reference it.
+    # Underscores in the label on purpose: Alloy references cannot contain dashes.
+    # The Alloy ClusterRole already grants get/list/watch on secrets.
+    extraConfig: |-
+      remote.kubernetes.secret "grafana_cloud" {
+        name      = "grafana-cloud-otlp"
+        namespace = "monitoring"
+      }
+
+# Receives OTLP from Traefik, Argo CD and Grafana. No destinations: listed, so the chart
+# routes each signal to every capable destination - traces and logs to gctraces, OTLP
+# metrics (if anything ever sends them) to vm. includeDestinations is deliberately omitted
+# on the collector above: unlike alloy-metrics it changes nothing here, because the feature
+# assignment already decides which destination bodies are rendered. Verified by diffing.
+applicationObservability:
+  enabled: true
+  collector: alloy-receiver
+  receivers:
+    otlp:
+      grpc: {enabled: true, port: 4317}
+      http: {enabled: true, port: 4318}
+
 clusterMetrics:
+  # GOTCHA: this `collector:` and the three below are NOT optional any more. With one
+  # collector the chart auto-assigns every feature to it; the moment a second collector
+  # exists (alloy-receiver, above) the render hard-fails with "The Annotation Autodiscovery
+  # feature requires a collector to be assigned." Nothing about these features changed -
+  # they just have to say where they run now.
+  collector: alloy-metrics
   enabled: true
   controlPlane: {enabled: true}
   # Explicit: controlPlane.enabled would otherwise turn kube-proxy on, and its metrics stay on
@@ -114,6 +199,7 @@ clusterMetrics:
   kube-state-metrics: {metricsTuning: {useDefaultAllowList: false}}
 
 hostMetrics:
+  collector: alloy-metrics
   enabled: true
   linuxHosts:
     enabled: true   # defaults to false inside the subchart - both switches are needed
@@ -124,9 +210,11 @@ hostMetrics:
 # Scrapes anything annotated k8s.grafana.com/scrape: "true" - this is what picks up influxdb,
 # grafana, frigate, cloudflared, argocd, metallb, mosquitto and vmsingle itself.
 annotationAutodiscovery:
+  collector: alloy-metrics
   enabled: true
 
 integrations:
+  collector: alloy-metrics
   alloy:
     instances:
       - name: alloy

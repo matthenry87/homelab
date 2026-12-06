@@ -9,6 +9,20 @@ configs:
     # speaks plain HTTP to argocd-server. A TLS-enabled argocd-server behind a TLS-
     # terminating proxy is exactly the redirect loop this setting exists to avoid.
     server.insecure: true
+
+    # OTel tracing. Argo CD is one of only three things in this cluster that can emit
+    # traces at all (Grafana and Traefik are the others; Home Assistant, Frigate,
+    # Mosquitto, InfluxDB, cloudflared, Tailscale and the exporters have no upstream
+    # instrumentation, and CoreDNS only speaks Zipkin/Datadog OpenTracing).
+    #
+    # What it buys: spans for repo-server manifest generation and application-controller
+    # reconciles, which is the answer to "why did that sync take 40 seconds". Cheap,
+    # because reconcile volume on 24 apps is tiny.
+    #
+    # Argo CD sits behind Traefik, which injects traceparent, so a slow UI request shows
+    # as one trace across the edge and the server.
+    otlp.address: k8smon-alloy-receiver.monitoring.svc.cluster.local:4317
+    otlp.insecure: "true"
 dex:
   enabled: false
 notifications:

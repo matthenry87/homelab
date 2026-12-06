@@ -16,6 +16,8 @@ configMapGenerator:
   - name: grafana-dashboards
     files: [dashboards/talos-k8s-cluster.json]
   # Separate ConfigMap, mounted at its own path, because the provider above serves one
-  # folder per directory.
+  # folder per directory. The Traefik dashboard shares it deliberately: it belongs in the
+  # same Networking folder, and reusing this directory means no new provider, no new
+  # ConfigMap and no new volume mount.
   - name: grafana-dashboards-networking
-    files: [dashboards/networking.json]
+    files: [dashboards/networking.json, dashboards/traefik.json]

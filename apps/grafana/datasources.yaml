@@ -18,3 +18,38 @@ datasources:
     jsonData:
       httpMethod: POST
       timeInterval: 60s   # matches the scrape interval, so $__rate_interval is correct
+
+  # Traces, queried from Grafana Cloud Tempo. Nothing in the cluster stores traces - Alloy's
+  # receiver forwards them straight out (see the gctraces destination in
+  # apps/k8s-monitoring/values.yaml), so this reads them back from the same place.
+  #
+  # All three stack-specific values come from the environment, via the `grafana-cloud-tempo`
+  # SealedSecret mounted with envFrom in grafana.yaml. Grafana interpolates $VAR in
+  # provisioning files, which means nothing here identifies the stack - so this file stays
+  # committable to a public repo and needs no edit when the stack is created.
+  #
+  # The $VAR form is deliberate, not a style choice: Grafana expands ${VAR} first and then
+  # $VAR, so a value containing a literal $ gets expanded twice and silently truncated.
+  # Grafana's own docs use a Pa$sw0rd example where ${PASSWORD} resolves to just "Pa".
+  # Grafana Cloud tokens do not normally contain $, but $VAR costs nothing and removes the
+  # failure mode entirely.
+  - name: Tempo
+    type: tempo
+    uid: tempo
+    access: proxy
+    url: $GC_TEMPO_URL
+    basicAuth: true
+    basicAuthUser: $GC_TEMPO_USER
+    isDefault: false
+    jsonData:
+      # Service-graph and span-metrics panels are deliberately not wired up: both need the
+      # spanmetrics/servicegraph connectors generating derived metrics, which are not
+      # enabled. The node graph below is built from the spans themselves and needs nothing.
+      nodeGraph:
+        enabled: true
+      # Traefik is the only span producer that fronts other services, so its spans are the
+      # root of almost every trace.
+      search:
+        hide: false
+    secureJsonData:
+      basicAuthPassword: $GC_TEMPO_TOKEN
