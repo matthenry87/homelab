@@ -1,0 +1,50 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager
+  namespace: argocd
+  # Same wave as metallb and sealed-secrets: a controller whose CRDs other apps need.
+  annotations: {argocd.argoproj.io/sync-wave: "-5"}
+spec:
+  project: default
+  source:
+    repoURL: https://charts.jetstack.io
+    chart: cert-manager
+    targetRevision: v1.21.3
+    helm:
+      valuesObject:
+        # The chart defaults this to false and expects the CRDs to be installed separately.
+        # Letting the chart own them keeps one source of truth; `keep: true` is the chart
+        # default and means an accidental uninstall does not garbage-collect every
+        # Certificate and Issuer in the cluster.
+        crds:
+          enabled: true
+        # A post-install hook Job that probes the webhook. Argo CD maps post-install to
+        # PostSync, so it would run a Job on every sync, and the chart gives the hook pod no
+        # resources of its own by default - the same reasoning that disabled
+        # alloy-operator's waitForAlloyRemoval hook in apps/k8s-monitoring/values.yaml.
+        # The webhook has its own readiness probe; that is the real check.
+        startupapicheck:
+          enabled: false
+        # requests for cpu and memory, limit for memory only - no cpu limit anywhere in this
+        # repo. These are first-guess numbers for a cluster with a handful of Certificates;
+        # re-measure with `kubectl top` after a week and tighten.
+        resources:
+          requests: {cpu: 10m, memory: 64Mi}
+          limits: {memory: 128Mi}
+        webhook:
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 64Mi}
+        cainjector:
+          # cainjector watches every Secret in the cluster to patch caBundles, which is why
+          # it is the memory-hungry one of the three.
+          resources:
+            requests: {cpu: 10m, memory: 128Mi}
+            limits: {memory: 256Mi}
+  destination: {server: https://kubernetes.default.svc, namespace: cert-manager}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    # No CreateNamespace: ns cert-manager is owned by apps/namespaces/home.yaml, because
+    # cert-manager-config also deploys into it.
+    syncOptions: [ServerSideApply=true]

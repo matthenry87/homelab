@@ -1,0 +1,16 @@
+# Gateway API CRDs. Nothing in this repo used an Ingress or a Gateway before Traefik, and
+# Talos ships no Gateway API CRDs of its own, so these have to be installed explicitly.
+#
+# STANDARD channel, not experimental: the only experimental additions we would gain are the
+# x-* policy CRDs, and TCPRoute/TLSRoute/UDPRoute are already in the standard channel as of
+# Gateway API 1.6. We route HTTP only (mosquitto and Frigate's RTSP keep their own VIPs), so
+# there is nothing here that needs the experimental channel - and Traefik's
+# providers.kubernetesGateway.experimentalChannel flag stays off to match.
+#
+# v1.6.3 is deliberate: it is exactly the version Traefik v3.7.19 depends on
+# (sigs.k8s.io/gateway-api v1.6.3 in its go.mod), so the CRD schemas and the controller
+# cannot disagree. Gateway API 1.7 pairs with Traefik 3.8 / chart 43.x.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/standard-install.yaml

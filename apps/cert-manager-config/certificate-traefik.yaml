@@ -1,0 +1,35 @@
+# The certificate Traefik's HTTPS listener serves. It lives in ns `traefik`, not here,
+# because Gateway API resolves `certificateRefs` only within the Gateway's own namespace -
+# a Secret elsewhere would need a ReferenceGrant and buys nothing.
+#
+# BOTH wildcards are required, and this is the detail that is easy to get wrong: a wildcard
+# covers exactly one label, so `*.matthenry87.com` does NOT cover
+# `grafana.home.matthenry87.com`.
+#   *.matthenry87.com       - the public hostnames. cloudflared connects to Traefik over
+#                             HTTPS and sends SNI for the public name, so the origin leg
+#                             validates against this half.
+#   *.home.matthenry87.com  - the LAN hostnames, DNS-only A records pointing at the Traefik
+#                             VIP. This is what makes LAN browsers trust the cluster for the
+#                             first time; nothing here was ever HTTPS before.
+#
+# One cert with two wildcard SANs rather than two certs: one ACME order, one renewal to
+# watch, one Secret for the Gateway to reference.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: traefik-wildcard
+  namespace: traefik
+spec:
+  secretName: traefik-wildcard-tls
+  issuerRef:
+    name: letsencrypt
+    kind: ClusterIssuer
+  commonName: "*.matthenry87.com"
+  dnsNames:
+    - "*.matthenry87.com"
+    - "*.home.matthenry87.com"
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    # Generate a fresh key on every renewal rather than reusing the original.
+    rotationPolicy: Always
