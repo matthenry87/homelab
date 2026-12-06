@@ -1,0 +1,63 @@
+# Cloudflare zone analytics, scraped into VictoriaMetrics.
+#
+# The script is in exporter.py and explains why it exists rather than an off-the-shelf
+# exporter: the published ones ask for one-minute granularity, which a Free plan zone
+# cannot serve. This one queries the datasets a Free zone does serve.
+#
+# No build step - the stock python image runs the script straight from the ConfigMap, so
+# there is no registry to publish to and nothing to rebuild when the script changes.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: cloudflare-exporter, namespace: monitoring}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: cloudflare-exporter}}
+  template:
+    metadata:
+      labels: {app: cloudflare-exporter}
+    spec:
+      securityContext:
+        runAsUser: 65534
+        runAsGroup: 65534
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: exporter
+          image: python:3.13.17-slim
+          command: [python3, -u, /app/exporter.py]   # -u so the startup line is not buffered away
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true   # the script writes nothing; /app is a read-only mount
+          ports: [{containerPort: 9199, name: metrics}]
+          env:
+            - name: CF_ZONE_ID
+              value: d5e331274d4b10b236df4febad009bdb
+            - name: CF_ZONE_NAME
+              value: matthenry87.com
+            # Rolling window the request gauges are summed over. 1h is long enough that a
+            # quiet homelab is not mostly zeroes, short enough to still show a spike.
+            - name: WINDOW_SECONDS
+              value: "3600"
+            - name: CF_API_TOKEN
+              valueFrom: {secretKeyRef: {name: cloudflare-analytics-token, key: token}}
+          resources: {requests: {cpu: 10m, memory: 48Mi}, limits: {memory: 96Mi}}
+          readinessProbe: {httpGet: {path: /metrics, port: 9199}, initialDelaySeconds: 5, periodSeconds: 30}
+          livenessProbe: {httpGet: {path: /metrics, port: 9199}, initialDelaySeconds: 15, periodSeconds: 60}
+          volumeMounts: [{name: script, mountPath: /app, readOnly: true}]
+      volumes:
+        - {name: script, configMap: {name: cloudflare-exporter-script}}
+---
+# Service-level scrape annotation is safe here: one replica, so discovery cannot alternate
+# between pods. (cloudflared annotates its pods instead, because it runs two.)
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloudflare-exporter
+  namespace: monitoring
+  annotations:
+    k8s.grafana.com/scrape: "true"
+    k8s.grafana.com/metrics.portNumber: "9199"
+spec:
+  selector: {app: cloudflare-exporter}
+  ports: [{name: metrics, port: 9199, targetPort: 9199}]

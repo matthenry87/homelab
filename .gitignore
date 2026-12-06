@@ -9,3 +9,7 @@ worker.yaml
 *.tfstate
 *.tfstate.*
 *.tfplan
+
+# python bytecode from the dashboard generators
+__pycache__/
+*.pyc

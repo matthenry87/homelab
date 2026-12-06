@@ -1,0 +1,9 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: cloudflare-exporter, namespace: argocd}
+spec:
+  project: default
+  source: {repoURL: git@github.com:matthenry87/homelab.git, targetRevision: main, path: apps/cloudflare-exporter}
+  destination: {server: https://kubernetes.default.svc, namespace: monitoring}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
