@@ -1,0 +1,70 @@
+# Grafana Image Renderer - the remote rendering service, not the deprecated in-process
+# plugin. Grafana calls it to turn a dashboard into a PNG, which is what `gcx dashboards
+# snapshot` needs and what would put images in alert notifications later.
+#
+# Sizing is the whole question here. Grafana's docs ask for >=16 GiB for this service, and
+# this node has 15.44 GiB in total. That figure is for a production rendering farm serving
+# concurrent renders; this one renders a dashboard occasionally, by hand. So it gets a 1Gi
+# ceiling and is treated as an experiment: if a full render of a 52-panel dashboard does
+# not fit, the honest outcome is to delete this file rather than grow the limit on a node
+# that is already carrying 8.3 GiB of requests.
+#
+# GOMEMLIMIT is deliberately far below the container limit. Only the Go process respects
+# it; Chromium is a separate process that needs real memory on top, so matching the two
+# would OOM the pod the moment a render started.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: grafana-renderer, namespace: home}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: grafana-renderer}}
+  template:
+    metadata:
+      labels: {app: grafana-renderer}
+    spec:
+      securityContext:
+        runAsUser: 65532        # the image's own nonroot user
+        runAsGroup: 65532
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: renderer
+          image: grafana/grafana-image-renderer:v5.12.11
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+          ports: [{containerPort: 8081, name: http}]
+          env:
+            - name: SERVER_ADDR
+              value: ":8081"
+            # Chromium's default shared-memory area is 64Mi in Kubernetes, which it will
+            # overrun on a large dashboard and crash. Pointing it at /tmp (an emptyDir
+            # below) avoids having to sculpt a /dev/shm volume out of the memory limit.
+            - name: BROWSER_FLAG
+              value: "--disable-dev-shm-usage"
+            - name: GOMEMLIMIT
+              value: "256MiB"
+            # Without a token the renderer will fetch any URL for anyone who can reach it
+            # inside the cluster. Shared with Grafana via the same secret.
+            - name: AUTH_TOKEN
+              valueFrom: {secretKeyRef: {name: grafana-renderer-token, key: token}}
+          resources: {requests: {cpu: 50m, memory: 256Mi}, limits: {memory: 1Gi}}
+          readinessProbe: {httpGet: {path: /, port: 8081}, initialDelaySeconds: 5, periodSeconds: 20}
+          livenessProbe: {httpGet: {path: /, port: 8081}, initialDelaySeconds: 15, periodSeconds: 60}
+          volumeMounts:
+            # readOnlyRootFilesystem, so everything Chromium writes needs a real volume.
+            - {name: tmp, mountPath: /tmp}
+            - {name: home, mountPath: /home/nonroot}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        - {name: home, emptyDir: {}}
+---
+# No scrape annotation: this serves renders, and its own metrics are not interesting enough
+# to carry three months of retention.
+apiVersion: v1
+kind: Service
+metadata: {name: grafana-renderer, namespace: home}
+spec:
+  selector: {app: grafana-renderer}
+  ports: [{name: http, port: 8081, targetPort: 8081}]

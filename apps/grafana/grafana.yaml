@@ -34,6 +34,15 @@ spec:
             - {name: GF_SERVER_ROOT_URL, value: "https://grafana.matthenry87.com/"}
             - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
             - {name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false"}
+            # Image rendering, see renderer.yaml.
+            - {name: GF_RENDERING_SERVER_URL, value: "http://grafana-renderer.home.svc.cluster.local:8081/render"}
+            # The URL the renderer's browser is told to load. It MUST be the in-cluster
+            # Service, not GF_SERVER_ROOT_URL: the public name goes out through the tunnel
+            # and lands on Cloudflare Access, so the renderer would photograph a login
+            # page. Note port 80 - the Service maps 80 -> 3000.
+            - {name: GF_RENDERING_CALLBACK_URL, value: "http://grafana.home.svc.cluster.local/"}
+            - name: GF_RENDERING_RENDERER_TOKEN
+              valueFrom: {secretKeyRef: {name: grafana-renderer-token, key: token}}
           envFrom:
             - secretRef: {name: grafana-admin}
           resources: {requests: {cpu: 50m, memory: 448Mi}, limits: {memory: 1Gi}}   # p95 339Mi/42m over 9h
