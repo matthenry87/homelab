@@ -42,6 +42,9 @@ jobs:
       # exactly which accounts can authenticate to the cluster. The variable is
       # marked sensitive, so it is redacted in the plan posted to the PR.
       TF_VAR_access_emails: ${{ secrets.TF_VAR_ACCESS_EMAILS }}
+      # The home WAN address that skips the Access PIN (access_bypass_home). Also
+      # sensitive, also kept out of this public repo.
+      TF_VAR_access_bypass_ips: ${{ secrets.TF_VAR_ACCESS_BYPASS_IPS }}
     steps:
       - uses: actions/checkout@v7
 
@@ -133,6 +136,9 @@ jobs:
       # exactly which accounts can authenticate to the cluster. The variable is
       # marked sensitive, so it is redacted in the plan posted to the PR.
       TF_VAR_access_emails: ${{ secrets.TF_VAR_ACCESS_EMAILS }}
+      # The home WAN address that skips the Access PIN (access_bypass_home). Also
+      # sensitive, also kept out of this public repo.
+      TF_VAR_access_bypass_ips: ${{ secrets.TF_VAR_ACCESS_BYPASS_IPS }}
     steps:
       - uses: actions/checkout@v7
 

@@ -26,3 +26,12 @@ output "access_unprotected" {
   EOT
   value       = sort([for name, app in var.public_apps : "${name}.${var.zone_name}" if !app.access])
 }
+
+output "access_bypassed_paths" {
+  description = <<-EOT
+    Paths on otherwise-protected hostnames that skip Access for everyone, so
+    only the app's own auth guards them. Same rule as access_unprotected: an
+    entry you did not expect is the finding.
+  EOT
+  value       = sort(flatten([for name, app in local.bypass_path_apps : [for p in app.access_bypass_paths : "${name}.${var.zone_name}${p}"]]))
+}

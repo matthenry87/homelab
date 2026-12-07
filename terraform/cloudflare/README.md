@@ -70,14 +70,36 @@ a hurry is protected without anyone remembering this file. Opting out is the
 thing you have to write down:
 
 ```hcl
-"ha" = {
-  service = "http://192.168.50.10:8123"
+"ha-mobile" = {
+  service = "https://traefik.traefik.svc.cluster.local"
   access  = false   # the companion app can't complete a browser sign-in
 }
 ```
 
 `terraform output access_unprotected` lists everything currently naked on the
 internet. An unexpected name in that list is a finding.
+
+### Holes in the gate, narrower than a whole hostname
+
+Opting a hostname out entirely is the blunt option. Two finer ones exist, both
+used by `ha`:
+
+- `access_bypass_paths = ["/api/google_assistant", …]` creates a second Access
+  application on the same hostname, scoped to those paths, with a Bypass-for-
+  everyone policy. Access matches the most specific application, so those paths
+  never see a PIN. This is what lets Google's servers reach HA's fulfillment and
+  OAuth endpoints while a browser on `/` still has to sign in.
+  `terraform output access_bypassed_paths` lists every such path.
+- `access_bypass_home = true` adds a Bypass policy for `access_bypass_ips` - the
+  home WAN address, so a LAN device that reaches the app by its public name (a TV
+  casting a stream) is not stopped at a login it cannot complete. The address is
+  the `TF_VAR_ACCESS_BYPASS_IPS` repo secret (`TF_VAR_access_bypass_ips` locally),
+  sensitive and kept out of this public repo like `access_emails`. It is a
+  residential IP and can change: if casting starts hitting the login page, check
+  it first.
+
+A consequence worth knowing: testing a gated hostname **from home** proves
+nothing, because the home address bypasses it. Test from a phone on cellular.
 
 Access gates **browsers**. The `argocd` CLI, a Grafana API token or a webhook
 cannot answer an OTP prompt and will receive the sign-in page instead of the
@@ -106,6 +128,7 @@ Locally:
 export AWS_PROFILE=sounds-of-craig          # state bucket
 export CLOUDFLARE_API_TOKEN=...             # see below
 export TF_VAR_access_emails='["you@example.com","you@work.example"]'
+export TF_VAR_access_bypass_ips='["203.0.113.7/32"]'   # the home WAN address
 terraform plan
 terraform apply
 ```

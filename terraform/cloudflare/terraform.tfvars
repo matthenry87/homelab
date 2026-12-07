@@ -52,19 +52,36 @@ public_apps = {
     comment        = "Home Assistant (tunnel) - via the Traefik Gateway"
     origin_request = { origin_server_name = "ha.matthenry87.com" }
 
-    # No Access here, and this one is load-bearing, not a preference. The
-    # Google Assistant smart-home Action (project homeassistant-lab-045c8,
-    # `google_assistant:` in configuration.yaml) has its fulfillment URL
-    # pointed at this tunnel, and Google's servers POST to it unattended:
+    # Access is ON for this hostname, with holes punched for the clients that
+    # cannot answer a PIN. The Google Assistant smart-home Action (project
+    # homeassistant-lab-045c8, `google_assistant:` in configuration.yaml) has its
+    # fulfillment URL pointed here, and Google's servers call it unattended:
     #
     #   POST /api/google_assistant HTTP/1.1" 200
     #   user-agent: Google-Cloud-Functions/2.1  (via the cloudflared pods)
     #
-    # A one-time-PIN gate would answer that POST with a login page instead of
-    # HA, and every voice command would stop working. Same for the companion
-    # app's login and any other webhook. HA's own auth plus its ip_ban /
-    # login_attempts_threshold settings are what guards this hostname.
-    access = false
+    # A PIN gate would answer that with a login page and every voice command
+    # would stop. So these paths bypass Access for everyone, and HA's own auth
+    # (plus ip_ban / login_attempts_threshold) is what guards them:
+    #
+    #   /api/google_assistant   Google's fulfillment POST
+    #   /auth/*                 OAuth account linking (authorize + token)
+    #   /frontend_latest/*      the HA login page Google's linking flow renders
+    #   /static/*               ...and its assets
+    #   /api/hls/*              camera streams handed to cast devices
+    #
+    # access_bypass_home lets the home WAN address straight through (TV casting).
+    # The address itself is the TF_VAR_ACCESS_BYPASS_IPS secret, not in this repo.
+    #
+    # The companion app uses ha-mobile below, which has no Access at all.
+    access_bypass_home = true
+    access_bypass_paths = [
+      "/api/google_assistant",
+      "/auth/*",
+      "/frontend_latest/*",
+      "/static/*",
+      "/api/hls/*",
+    ]
   }
 
   "ha-mobile" = {
@@ -74,8 +91,9 @@ public_apps = {
     comment        = "Home Assistant for the companion app (tunnel) - via the Traefik Gateway"
     origin_request = { origin_server_name = "ha-mobile.matthenry87.com" }
 
-    # Same reasoning, and more so - this hostname exists FOR the companion app,
-    # which cannot complete a browser sign-in flow.
+    # No Access. This hostname exists FOR the companion app, which cannot
+    # complete a browser sign-in flow, and it calls far more paths than the
+    # Google exceptions on `ha` would cover. HA's own auth guards it.
     access = false
   }
 

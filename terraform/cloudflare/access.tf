@@ -54,8 +54,65 @@ resource "cloudflare_zero_trust_access_application" "app" {
   # account offers". With only One-time PIN configured that is the OTP flow.
   # Pinning an IdP ID here would break the moment you add or replace one.
 
+  policies = concat(
+    [{
+      id         = cloudflare_zero_trust_access_policy.homelab.id
+      precedence = 1
+    }],
+    each.value.access_bypass_home ? [{
+      id         = cloudflare_zero_trust_access_policy.home_network_bypass.id
+      precedence = 2
+    }] : [],
+  )
+}
+
+# ---------------------------------------------------------------------------
+# Exceptions. Both of these were first built by hand in the dashboard for Home
+# Assistant and imported (imports.tf), so the gate never dropped.
+# ---------------------------------------------------------------------------
+
+# Requests from the home WAN address skip the PIN. A device on the LAN that
+# reaches an app by its PUBLIC hostname - a TV casting a camera stream that HA
+# handed it an ha.<zone> URL for - cannot complete an OTP sign-in.
+resource "cloudflare_zero_trust_access_policy" "home_network_bypass" {
+  account_id = var.account_id
+  name       = "Bypass home network - TV casting"
+  decision   = "bypass"
+  include    = [for cidr in var.access_bypass_ips : { ip = { ip = cidr } }]
+}
+
+resource "cloudflare_zero_trust_access_policy" "bypass_everyone" {
+  account_id = var.account_id
+  name       = "Bypass"
+  decision   = "bypass"
+  include    = [{ everyone = {} }]
+}
+
+# Paths that must stay open to everyone, as a second application on the same
+# hostname. Access matches the MOST SPECIFIC application, so a path-scoped app
+# wins over the hostname-wide one above and these paths never see a PIN.
+#
+# Each of these is a hole in the gate on purpose: the app's own auth is the only
+# thing in front of it. `terraform output access_bypassed_paths` lists them.
+locals {
+  bypass_path_apps = { for name, app in local.access_apps : name => app if length(app.access_bypass_paths) > 0 }
+}
+
+resource "cloudflare_zero_trust_access_application" "bypass_paths" {
+  for_each = local.bypass_path_apps
+
+  account_id       = var.account_id
+  name             = "${each.key}.${var.zone_name} - public paths"
+  type             = "self_hosted"
+  session_duration = var.access_session_duration
+
+  destinations = [for p in each.value.access_bypass_paths : {
+    type = "public"
+    uri  = "${each.key}.${var.zone_name}${p}"
+  }]
+
   policies = [{
-    id         = cloudflare_zero_trust_access_policy.homelab.id
+    id         = cloudflare_zero_trust_access_policy.bypass_everyone.id
     precedence = 1
   }]
 }
