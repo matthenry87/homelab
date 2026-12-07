@@ -50,13 +50,23 @@ variable "public_apps" {
                      a tunnel authenticates nothing, so opting out means the app's
                      own password is the only thing on the public internet in front
                      of it. Set it to false deliberately and say why.
+      access_bypass_paths
+                     paths on this hostname that skip Access for EVERYONE, e.g.
+                     "/api/google_assistant". For machine clients that cannot
+                     answer an OTP prompt. Each one is a hole in the gate - the
+                     app's own auth is all that guards it. Only with access = true.
+      access_bypass_home
+                     also let requests from `access_bypass_ips` (the home WAN
+                     address) through without a PIN. Only with access = true.
   EOT
 
   type = map(object({
-    service = string
-    path    = optional(string)
-    comment = optional(string)
-    access  = optional(bool, true)
+    service             = string
+    path                = optional(string)
+    comment             = optional(string)
+    access              = optional(bool, true)
+    access_bypass_paths = optional(list(string), [])
+    access_bypass_home  = optional(bool, false)
     origin_request = optional(object({
       http_host_header   = optional(string)
       no_tls_verify      = optional(bool)
@@ -64,6 +74,41 @@ variable "public_apps" {
       origin_server_name = optional(string)
     }))
   }))
+
+  validation {
+    condition     = alltrue([for name, app in var.public_apps : app.access || (length(app.access_bypass_paths) == 0 && !app.access_bypass_home)])
+    error_message = "access_bypass_paths / access_bypass_home only mean something on an app with access = true."
+  }
+
+  validation {
+    condition     = alltrue(flatten([for name, app in var.public_apps : [for p in app.access_bypass_paths : startswith(p, "/")]]))
+    error_message = "Every access_bypass_paths entry must start with \"/\"."
+  }
+}
+
+variable "access_bypass_ips" {
+  description = <<-EOT
+    Source addresses (CIDR) that skip the Access PIN on apps with
+    `access_bypass_home = true`. This is the home WAN address, so devices on the
+    LAN that reach an app through its PUBLIC hostname - a TV casting a camera
+    stream, say - are not stopped at a login page they cannot complete.
+
+    DELIBERATELY NOT IN terraform.tfvars, for the same reason as access_emails:
+    this repo is public, and a home IP is a location and a target. Supplied as
+
+      CI     the TF_VAR_ACCESS_BYPASS_IPS repo secret, mapped to TF_VAR_access_bypass_ips
+      local  export TF_VAR_access_bypass_ips='["203.0.113.7/32"]'
+
+    It is a residential address and can change. If casting suddenly lands on the
+    Access login page, check this first.
+  EOT
+  type        = list(string)
+  sensitive   = true
+
+  validation {
+    condition     = length(var.access_bypass_ips) > 0 && alltrue([for c in var.access_bypass_ips : can(cidrhost(c, 0))])
+    error_message = "Must be a non-empty list of CIDRs, e.g. [\"203.0.113.7/32\"]."
+  }
 }
 
 variable "access_emails" {
