@@ -26,8 +26,12 @@ spec:
           resources:
             # The memory limit is load-bearing, not boilerplate: VictoriaMetrics sizes its
             # caches to ~60% of the cgroup limit, so with no limit it would claim ~9GiB.
+            # It also sets the budget for queries running at once from it: 1536Mi left
+            # ~241MB, and the Talos dashboard's three API-server latency quantiles over
+            # 48h asked for ~144MB each, so they failed with "422: not enough memory".
+            # Real usage is ~500Mi.
             requests: {cpu: 100m, memory: 512Mi}
-            limits: {memory: 1536Mi}
+            limits: {memory: 3Gi}
           podAnnotations:
             k8s.grafana.com/scrape: "true"
             k8s.grafana.com/metrics.portNumber: "8428"

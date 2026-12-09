@@ -98,7 +98,7 @@ def ts(title, specs, unit=None, desc=None, fill=18, stack=False, width=2,
        legend="list", placement="bottom", gradient="opacity", thresholds=None,
        color=None, overrides=None, minv=None, maxv=None, decimals=None,
        fillbelow=False, points=False, calcs=None, smooth=True, axisLabel=None,
-       novalue=None):
+       novalue=None, max_points=None):
     p = base(title, "timeseries", specs, unit, desc, thresholds=thresholds,
              color=color, overrides=overrides, minv=minv, maxv=maxv, decimals=decimals,
              novalue=novalue)
@@ -124,6 +124,11 @@ def ts(title, specs, unit=None, desc=None, fill=18, stack=False, width=2,
     if fillbelow:
         custom["fillBelowTo"] = fillbelow
     p["fieldConfig"]["defaults"]["custom"] = custom
+    if max_points:
+        # Caps the query's point count, so Grafana widens the step on long ranges.
+        # Needed for big histograms: VictoriaMetrics refuses a query whose
+        # series x points won't fit its per-query memory budget (422).
+        p["maxDataPoints"] = max_points
     p["options"] = {
         "legend": {"displayMode": legend, "placement": placement, "showLegend": True,
                    "calcs": calcs or []},
