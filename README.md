@@ -20,7 +20,7 @@ Whatever is not committed here does not survive.
 
 [![Home Assistant](https://img.shields.io/badge/Home_Assistant-2026.11.3-18BCF2?style=for-the-badge&logo=homeassistant&logoColor=white)](apps/home-assistant/)
 [![Frigate](https://img.shields.io/badge/Frigate-0.18.3-0E6BA8?style=for-the-badge)](apps/frigate/)
-[![Grafana](https://img.shields.io/badge/Grafana-12.4.15-F46800?style=for-the-badge&logo=grafana&logoColor=white)](apps/grafana/)
+[![Grafana](https://img.shields.io/badge/Grafana-13.3.2-F46800?style=for-the-badge&logo=grafana&logoColor=white)](apps/grafana/)
 [![Terraform](https://img.shields.io/badge/Terraform-Cloudflare-844FBA?style=for-the-badge&logo=terraform&logoColor=white)](terraform/cloudflare/)
 [![Cloudflare](https://img.shields.io/badge/Cloudflare-tunnel_%2B_access-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](terraform/cloudflare/)
 
@@ -28,7 +28,7 @@ Whatever is not committed here does not survive.
 
 <br/>
 
-**1** node · **20** Argo CD Applications · **24** scrape jobs / **39** targets · **74k** active series · **3** months retention
+**1** node · **26** Argo CD Applications · **27** scrape jobs / **36** targets · **129k** active series · **3** months retention
 
 </div>
 
@@ -117,7 +117,7 @@ flowchart LR
     gh -->|"squash merge"| main(("main"))
     main --> argo["Argo CD<br/>root app-of-apps"]
     main --> tf["Actions<br/>terraform apply"]
-    argo -->|"sync · prune · selfHeal"| node["talos-m920q<br/>20 Applications"]
+    argo -->|"sync · prune · selfHeal"| node["talos-m920q<br/>26 Applications"]
     tf -->|"Cloudflare API"| edge["DNS · tunnel ingress · Access"]
     edge -.->|"cloudflared"| node
     main -.->|"talosctl apply-config<br/>by hand"| node
@@ -149,7 +149,7 @@ the machine config `gen.sh` renders, with `talosctl apply-config`, and then the
 app-of-apps:
 
 ```sh
-kubectl apply -f argocd/root.yaml   # pulls in the other 20 Applications
+kubectl apply -f argocd/root.yaml   # pulls in the other 26 Applications
 ```
 
 Argo CD reads this repository over SSH with a read-only deploy key, so a public
@@ -187,7 +187,7 @@ cluster cannot be rebuilt.**
 | <img src="https://cdn.simpleicons.org/eclipsemosquitto/3C5280/8CA3C7" width="18"> | [Mosquitto](apps/mosquitto/) `2.0.23` | MQTT broker, one user per client | `192.168.50.220:1883` | — |
 | <img src="https://cdn.simpleicons.org/influxdb/22ADF6" width="18"> | [InfluxDB](apps/influxdb/) `1.11.8` | Home Assistant's long-term state history | ClusterIP `:8086` | — |
 | <img src="https://github.com/VictoriaMetrics.png?size=120" width="18"> | [VictoriaMetrics](argocd/apps/victoria-metrics.yaml) | Metrics store, 3-month retention, 30 Gi | ClusterIP `:8428` | — |
-| <img src="https://cdn.simpleicons.org/grafana/F46800" width="18"> | [Grafana](apps/grafana/) `12.4.15` | Dashboards and datasources, [provisioned from git](apps/grafana/dashboards/) | `grafana.home` | `grafana` |
+| <img src="https://cdn.simpleicons.org/grafana/F46800" width="18"> | [Grafana](apps/grafana/) `13.3.2` | Dashboards and datasources, [provisioned from git](apps/grafana/dashboards/) | `grafana.home` | `grafana` |
 | <img src="https://cdn.simpleicons.org/grafana/F46800" width="18"> | [Alloy](apps/k8s-monitoring/values.yaml) | Scrapes the cluster into VictoriaMetrics | — | — |
 | <img src="https://cdn.simpleicons.org/traefikproxy/24A1C1" width="18"> | [Traefik](apps/traefik/) `v3.7.19` | Gateway API controller - every web app on one VIP, routed by Host | `192.168.50.221` → `*.home` | the tunnel's origin |
 | <img src="https://cdn.simpleicons.org/letsencrypt/003A70/FFFFFF" width="18"> | [cert-manager](argocd/apps/cert-manager.yaml) `v1.21.3` | Let's Encrypt wildcard via Cloudflare DNS-01 | — | — |
@@ -211,13 +211,15 @@ creates the proxied CNAME, the tunnel ingress rule and the Cloudflare Access
 gate together — which means it can be done from a phone, through the GitHub web
 editor, and CI applies it on merge. Two deliberate asymmetries are worth knowing:
 
-- **`ha` and `ha-mobile` have `access = false`.** Not a preference — the Google
-  Assistant smart-home Action POSTs to `/api/google_assistant` unattended, and a
-  one-time-PIN gate would answer Google with a login page and silently kill
-  every voice command. Home Assistant's own auth guards those hostnames.
+- **`ha-mobile` has `access = false`, and `ha` is gated with holes in it.** Not a
+  preference — the companion app cannot complete a browser sign-in, and the
+  Google Assistant smart-home Action POSTs to `/api/google_assistant`
+  unattended, so a one-time-PIN gate would answer Google with a login page and
+  silently kill every voice command. Home Assistant's own auth guards
+  `ha-mobile` and the bypassed paths on `ha`.
 - **Frigate publishes `:8971`, never `:5000`.** Port 5000 serves the same UI and
-  API with auth bypassed entirely, so it stays on the LAN LoadBalancer where the
-  HA integration uses it. `terraform output access_unprotected` lists every
+  API with auth bypassed entirely, so it is ClusterIP-only: off the LAN as well as
+  off the internet. `terraform output access_unprotected` lists every
   hostname reachable with only the app's own password in front of it; an
   unexpected name in that list is a finding.
 
@@ -228,7 +230,7 @@ talos/            Image Factory schematic, config patches, gen.sh
   patches/        the multi-document Talos 1.14 config, one concern per file
 argocd/
   root.yaml       the app-of-apps, applied once by hand at bootstrap
-  apps/           20 Applications — Helm charts and the paths below
+  apps/           26 Applications — Helm charts and the paths below
 apps/             one directory per workload, kustomize + SealedSecrets
 terraform/
   cloudflare/     all DNS in the zone, the tunnel's ingress list, Access policies
@@ -263,28 +265,30 @@ README: **[cloudflare](terraform/cloudflare/README.md)** ·
 
 ## Known issues
 
-**The node hard-resets, and the cause is still open.** Eight unexplained resets
-across 2026-12-03 and 12-04 at erratic intervals (30 minutes to 17 hours, the
-last at 09:29 MST on 12-04). Each one self-recovered in about 80 seconds and
-bumped every pod's restart count, which is the whole visible symptom.
+**The node used to hard-reset. It has not since 2026-12-04, and the cause was
+never proven.** Eight unexplained resets between 12-03 01:39 and 12-04 09:29
+MST, 30 minutes to 22 hours apart, each one self-recovering and bumping every
+pod's restart count. As of 12-09 it has gone five days without one, on a
+different wall outlet and on BIOS `M1UKT79A` (03/2026) in place of the 2019
+`M1UKT47A`. Both changes were in by 12:39 on 12-04, so which of them fixed it,
+if either did, is unknown.
 
 Talos keeps `/var/log/kernel.log` on the ephemeral partition *across reboots*,
 which is what made this diagnosable at all: a graceful reboot logs a
-`reboot sequence` and resumes via kexec, while a hard reset logs nothing and
+`reboot sequence` or `shutdown sequence`, while a hard reset logs nothing and
 leaves XFS recovering its log on the next boot. On that evidence the following
-are ruled out — Talos and the software stack, kernel faults (no panic, oops, MCE
-or soft-lockup across any boot), thermal (35.9 °C at the moment of death, zero
-throttle events), CPU or load spikes, an armed watchdog, and whole-house power.
-What remains is hardware local to the box: the 65 W brick and DC jack, the board
-VRM, RAM, or an intermittently stalling fan — which this board exposes no
-tachometer for.
+were ruled out — Talos and the software stack, kernel faults (no panic, oops,
+MCE or soft-lockup across any boot), thermal (35.9 °C at the moment of death,
+zero throttle events), CPU or load spikes, an armed watchdog, and whole-house
+power. The old outlet was not. If the resets come back on the new one, suspicion
+returns to the box itself: the 65 W brick and DC jack, the board VRM, RAM, or an
+intermittently stalling fan — which this board exposes no tachometer for.
 
-Done so far: BIOS flashed from the 2019 `M1UKT47A` to `M1UKT79A` (03/2026),
-off-box etcd and Home Assistant backups taken, and an
-[off-box dead-man](apps/node-deadman/) so a reset that *doesn't* come back is
-noticed by something that is still alive. Next measurement has to come from
-outside the box — a UPS with USB logging, since every in-band source is now
-exhausted.
+Off-box etcd and Home Assistant backups were taken on 12-04, and an
+[off-box dead-man](apps/node-deadman/) notices a reset that *doesn't* come back
+from somewhere that is still alive. A UPS with USB logging goes in after
+Christmas (see the [roadmap](#roadmap)); until then the power stays as it is,
+because every quiet day is a cleaner baseline.
 
 Open follow-ups:
 
@@ -300,6 +304,13 @@ Open follow-ups:
 
 ## Roadmap
 
+**Power and rack**
+
+- [ ] CyberPower CP850PFCLCD UPS, with its USB data exported as metrics and a
+      graceful shutdown on low battery
+- [ ] 10-inch rack: 1U PDU, shelf, keystone couplers and slim patch leads
+- [ ] TP-Link TL-SG108PE PoE switch, which can also power the RLC-811A
+
 **Storage**
 
 - [ ] NAS over NFS, so Frigate recordings and Home Assistant's 03:30 backup stop
@@ -311,8 +322,8 @@ Open follow-ups:
 
 - [ ] Grafana unified alerting against the VictoriaMetrics datasource, with a
       contact point that has actually delivered a message
-- [ ] More dashboards as code — [one exists](apps/grafana/dashboards/) and the
-      rest are still clicked
+- [ ] More dashboards as code — [three exist](apps/grafana/dashboards/) and
+      the rest are still clicked
 
 **Cluster**
 
