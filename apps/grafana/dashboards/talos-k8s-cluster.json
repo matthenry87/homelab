@@ -5624,6 +5624,7 @@
         }
       },
       "description": "WATCH and CONNECT excluded \u2014 they are long-lived by design.",
+      "maxDataPoints": 300,
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -5972,6 +5973,7 @@
         }
       },
       "description": "Measured by the API server's etcd client. The etcd server's own metrics endpoint (:2381) needs a node reboot to come up.",
+      "maxDataPoints": 300,
       "gridPos": {
         "h": 7,
         "w": 8,

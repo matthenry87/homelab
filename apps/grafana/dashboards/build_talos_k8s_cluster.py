@@ -383,6 +383,7 @@ L.add([
         overrides=[ovr_name("p99", {"color": fixed(RED)}),
                    ovr_name("p90", {"color": fixed(AMBER)}),
                    ovr_name("p50", {"color": fixed(GREEN)})],
+        max_points=300,   # ~6000 bucket series; full resolution over 48h hits VM's 422
         desc="WATCH and CONNECT excluded — they are long-lived by design."), 12, 8),
 ])
 L.add([
@@ -400,7 +401,7 @@ L.add([
     (ts("etcd — Client Latency (p99)", [
         ("histogram_quantile(0.99, sum by (le, operation) (rate(etcd_request_duration_seconds_bucket[$__rate_interval])))",
          "{{operation}}")],
-        unit="s", fill=10,
+        unit="s", fill=10, max_points=300,   # ~9000 bucket series, same 422 risk
         desc="Measured by the API server's etcd client. The etcd server's own metrics "
              "endpoint (:2381) needs a node reboot to come up."), 8, 7),
 ])
