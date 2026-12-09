@@ -580,7 +580,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(changes(kube_pod_container_status_restarts_total[24h])) or vector(0)",
+          "expr": "sum(changes_prometheus(kube_pod_container_status_restarts_total[24h])) or vector(0)",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -635,7 +635,7 @@
           "titleSize": 13
         }
       },
-      "description": "Container restarts in the last 24h, counted with changes().\n\nNOT increase(): increase() extrapolates a counter to the window edges, and with pods being created and deleted inside a 24h window that inflates the result past what is physically possible \u2014 it read 99 here against an all-time total of 80. changes() counts actual counter increments and does not extrapolate. Cumulative per-pod restarts are in 'Top Container Restarts' below.",
+      "description": "Container restarts in the last 24h, counted with changes_prometheus().\n\nNOT increase(): increase() extrapolates a counter to the window edges, and with pods being created and deleted inside a 24h window that inflates the result past what is physically possible \u2014 it read 99 here against an all-time total of 80.\n\nNOT plain changes(): VictoriaMetrics' changes() counts a series' first sample as a change, so every new CronJob pod added +1 (it read 385 with zero real restarts). changes_prometheus() uses Prometheus semantics and counts only real counter increments. Cumulative per-pod restarts are in 'Top Container Restarts' below.",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -4170,7 +4170,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum by (namespace) (changes(kube_pod_container_status_restarts_total[$__rate_interval]))",
+          "expr": "sum by (namespace) (changes_prometheus(kube_pod_container_status_restarts_total[$__rate_interval]))",
           "refId": "C",
           "range": true,
           "instant": false,
