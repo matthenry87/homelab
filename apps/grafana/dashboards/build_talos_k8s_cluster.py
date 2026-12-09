@@ -32,16 +32,19 @@ L.add([
     (stat("Memory", [("100 * (1 - max(node_memory_MemAvailable_bytes) / max(node_memory_MemTotal_bytes))", "")],
           unit="percent", decimals=1, graph="area", textsize=36,
           color={"mode": "thresholds"}, thresholds=pct_thr), 3, 4),
-    (stat("Restarts 24h", [("sum(changes(kube_pod_container_status_restarts_total[24h])) or vector(0)", "")],
+    (stat("Restarts 24h", [("sum(changes_prometheus(kube_pod_container_status_restarts_total[24h])) or vector(0)", "")],
           decimals=0, graph="area", textsize=36, color={"mode": "thresholds"},
           thresholds=THR((GREEN, None), (AMBER, 5), (RED, 25)),
-          desc="Container restarts in the last 24h, counted with changes().\n\n"
+          desc="Container restarts in the last 24h, counted with changes_prometheus().\n\n"
                "NOT increase(): increase() extrapolates a counter to the window edges, and "
                "with pods being created and deleted inside a 24h window that inflates the "
                "result past what is physically possible — it read 99 here against an "
-               "all-time total of 80. changes() counts actual counter increments and does "
-               "not extrapolate. Cumulative per-pod restarts are in 'Top Container "
-               "Restarts' below."), 3, 4),
+               "all-time total of 80.\n\n"
+               "NOT plain changes(): VictoriaMetrics' changes() counts a series' first "
+               "sample as a change, so every new CronJob pod added +1 (it read 385 with "
+               "zero real restarts). changes_prometheus() uses Prometheus semantics and "
+               "counts only real counter increments. Cumulative per-pod restarts are in "
+               "'Top Container Restarts' below."), 3, 4),
 ])
 
 L.add([
@@ -285,7 +288,7 @@ L.add([
     (ts("Pod Churn", [
         ("sum(rate(kubelet_started_pods_total[$__rate_interval])) * 3600", "pods started/h"),
         ("sum(rate(kubelet_started_containers_total[$__rate_interval])) * 3600", "containers started/h"),
-        ("sum by (namespace) (changes(kube_pod_container_status_restarts_total[$__rate_interval]))",
+        ("sum by (namespace) (changes_prometheus(kube_pod_container_status_restarts_total[$__rate_interval]))",
          "restarts {{namespace}}")],
         fill=20, decimals=1,
         overrides=[ovr_name("pods started/h", {"color": fixed(BLUE)}),
