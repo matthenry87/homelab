@@ -193,7 +193,11 @@ clusterMetrics:
   # useDefaultAllowList exists only on these five. apiServer, kube-controller-manager,
   # kube-scheduler and kubeDNS have no allow-list at all.
   kubelet: {metricsTuning: {useDefaultAllowList: false}}
-  kubeletResource: {metricsTuning: {useDefaultAllowList: false}}
+  # Off: /metrics/resource re-exports container_cpu_usage_seconds_total and
+  # container_memory_working_set_bytes with the same labels as cadvisor, under a second job, so
+  # every sum() panel read exactly double (13.7 GiB "used" on a node using 7.7 GiB). Nothing
+  # here uses the pod_*/node_* series that only it provides.
+  kubeletResource: {enabled: false}
   kubeletProbes: {enabled: true, metricsTuning: {useDefaultAllowList: false}}
   cadvisor: {metricsTuning: {useDefaultAllowList: false}}
   kube-state-metrics: {metricsTuning: {useDefaultAllowList: false}}
