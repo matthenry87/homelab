@@ -1,4 +1,7 @@
-# Bridges the Xcel iTron smart meter (192.168.50.79:8081) to MQTT.
+# Bridges the Xcel iTron smart meter (192.168.50.156:8081) to MQTT.
+# The meter is on DHCP (MAC B4:23:30:03:93:97). A router reboot on 2026-12-23 moved it
+# from .79 and the bridge crash-looped on "No route to host" - keep a DHCP reservation
+# for that MAC on the router so METER_IP cannot drift again.
 # Client cert/key were carried over from the add-on: the meter is paired to this
 # cert's LFDI (211ABB827048C686D592E3CE3A373048716971F5), so it must not be regenerated.
 apiVersion: apps/v1
@@ -17,7 +20,7 @@ spec:
           image: ghcr.io/zaknye/xcel_itron2mqtt:1.2.0
           securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
           env:
-            - {name: METER_IP, value: "192.168.50.79"}
+            - {name: METER_IP, value: "192.168.50.156"}
             - {name: METER_PORT, value: "8081"}
             - {name: MQTT_SERVER, value: "mosquitto.home.svc.cluster.local"}
             - {name: MQTT_PORT, value: "1883"}
