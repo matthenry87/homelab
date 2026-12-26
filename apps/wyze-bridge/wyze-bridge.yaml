@@ -22,6 +22,15 @@ spec:
     spec:
       hostNetwork: true          # Wyze cams use TUTK/IOTC P2P, which fails behind pod-network NAT
       dnsPolicy: ClusterFirstWithHostNet
+      # The bridge logs in to Wyze once at startup and stays up with zero cameras if that
+      # fails. After a node reboot it starts before CoreDNS answers, so every reboot left it
+      # Ready but empty until the pod was deleted by hand (twice on 2026-12-26).
+      initContainers:
+        - name: wait-for-dns
+          # Same image as the bridge, so there is nothing extra to pull or keep updated.
+          image: ghcr.io/idisposable/docker-wyze-bridge@sha256:708903d2882c76966ecb29763a075372d89773aa6796d0aab70f04369cc6d521
+          command: [sh, -c, "until getent hosts auth-prod.api.wyze.com; do echo waiting for DNS; sleep 3; done"]
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}
       containers:
         - name: wyze-bridge
           # v4.5.0, pinned by digest: the 4.x line is published only as the floating
