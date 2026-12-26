@@ -1,0 +1,84 @@
+# NUT server for the CyberPower 850VA, whose USB cable plugs into the node.
+#
+# WHY IN-CLUSTER: the node is the only machine on the UPS that is always on, and Talos has
+# no shell to run upsd on the host. This pod owns the USB device and serves it to both
+# nodes on port 3493. Nothing in here shuts anything down - that is the Talos `nut-client`
+# extension (talos/schematic.yaml), which runs upsmon on the HOST as a `secondary`, logs in
+# here, and calls /sbin/poweroff (a graceful Talos shutdown) when the UPS reports low battery.
+#
+# hostNetwork: Talos extension services run in the host network namespace, so this node's
+# upsmon reaches the pod on loopback - no Service, no pinned ClusterIP, no kube-proxy in the
+# path. talos-worker1's upsmon comes in over the LAN on 192.168.50.10:3493 (upsd.conf).
+# Home Assistant is also hostNetwork, so its NUT integration uses 127.0.0.1:3493; reading
+# variables needs no login.
+#
+# Pinned to talos-m920q: the USB cable plugs in there, and upsd.conf binds that node's
+# address. Scheduled anywhere else the driver finds no UPS and upsd cannot bind.
+#
+# Both nodes shut down together: each one's upsmon sees "on battery + low battery" from the
+# same poll. If this node goes away while the UPS is on battery, the worker loses contact
+# with a last-known on-battery status, which NUT treats as critical, and powers off too.
+#
+# Low battery is decided HERE, not by the UPS: `ignorelb` drops the UPS's own LB flag and
+# the driver raises it from the overrides in ups.conf instead, at 30% charge or 15 minutes of
+# runtime. One node alone took ~90s to shut down on 2026-12-26, but Talos allows a drain up to
+# 5 minutes, and the worker's drain needs the Kubernetes API, which runs only on talos-m920q
+# and is going away at the same moment. 15 minutes covers a drain that runs to its timeout.
+# Not yet measured with two nodes: time a real shutdown of both before lowering it.
+#
+# The network switch must be on a UPS battery outlet too. If it drops first, the worker's
+# last-known status is still "online" and it never shuts down.
+#
+# KNOWN GAP: nothing tells the UPS to cut and restore its output after the node is down. If
+# mains returns before the battery empties, the outlets never lose power, so the BIOS
+# "power on after AC loss" setting never fires and the node stays off until someone presses
+# the button. Fixing it means `shutdown.return` with offdelay/ondelay values tested against
+# this UPS - guessing them risks cutting power mid-shutdown, which is worse than the gap.
+#
+# Until the USB cable is plugged in, the driver finds no UPS and this pod CrashLoops. That
+# is expected and touches nothing else.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: nut-upsd, namespace: home}
+spec:
+  replicas: 1
+  # One USB device and one host port: two pods can never run at once.
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: nut-upsd}}
+  template:
+    metadata:
+      labels: {app: nut-upsd}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: talos-m920q}
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: upsd
+          # Runs the driver, upsd, and an in-pod upsmon `primary` whose SHUTDOWNCMD is a
+          # no-op (see the auth secret's upsmon.conf). The entrypoint copies anything in
+          # /etc/nut/local/ over its generated config, which is how all four files land.
+          image: instantlinux/nut-upsd:2.8.5-r1
+          # USB access to a device that may be plugged in after the pod starts. /dev/bus/usb
+          # is mounted from the host so a later hotplug is visible inside the container.
+          securityContext: {privileged: true}
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}
+          # upsc exits non-zero on "Data stale", i.e. the driver has lost the UPS. A restart
+          # re-enumerates USB, which is what fixes that. A tcpSocket probe could not work:
+          # kubelet probes the node IP, and upsd only listens on loopback.
+          livenessProbe:
+            exec: {command: [upsc, "ups@127.0.0.1", ups.status]}
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            failureThreshold: 4
+          volumeMounts:
+            - {name: config, mountPath: /etc/nut/local, readOnly: true}
+            - {name: usb, mountPath: /dev/bus/usb}
+      volumes:
+        - name: config
+          projected:
+            defaultMode: 0440
+            sources:
+              - configMap: {name: nut-config}
+              - secret: {name: nut-auth}
+        - name: usb
+          hostPath: {path: /dev/bus/usb, type: Directory}

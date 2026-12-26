@@ -1,0 +1,7 @@
+# Worker: same nodeIP pin as the control plane (a hostNetwork VPN pod scheduled here would
+# add a 100.64/10 address and kubelet would re-register with it), but no control-plane label.
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+nodeIP:
+  validSubnets:
+    - 192.168.50.0/24
