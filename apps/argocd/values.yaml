@@ -40,9 +40,11 @@ controller:
     k8s.grafana.com/metrics.portNumber: "8082"
   # Measured p95 209Mi / 16m over 9h; it spiked to 391Mi during a full sync of all 20 apps.
   # The request covers steady state and the limit absorbs the sync spike.
+  # OOMKilled at 512Mi on 2026-12-26, seconds into a root sync of 27 apps shortly after a
+  # reboot. The scraped 14-day max was only 375Mi, so the spike is faster than the scrape.
   resources:
     requests: {cpu: 50m, memory: 256Mi}
-    limits: {memory: 512Mi}
+    limits: {memory: 1Gi}
 applicationSet:
   replicas: 1
   podAnnotations:
