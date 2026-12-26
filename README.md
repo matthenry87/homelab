@@ -178,6 +178,42 @@ renders [`talos/patches/`](talos/patches/) over `secrets.yaml` and ends in
 cluster private keys. **Keep `secrets.yaml` backed up offline; without it the
 cluster cannot be rebuilt.**
 
+## The rack
+
+<img src="docs/rack/front.svg" width="100%" alt="Front view of the 10-inch rack. From the top: modem on the roof, patch panel, TP-Link TL-SG108PE switch, UniFi gateway, vented blank, spare tray, second Lenovo, Lenovo M920q, vented blank, shelf of power bricks, open space and the PDU. A CyberPower 850VA UPS stands beside it.">
+
+A 10-inch rack, drawn as 12U. The second Lenovo is planned rather than running,
+so the cluster is still one node. Patch panel jacks match switch ports: 1–4 are
+PoE for the access point and cameras, 5 and 6 are the servers, and the gateway
+goes straight to port 8.
+
+**Open a view to trace its cables:**
+
+<details>
+<summary><b>Power</b> — wall, UPS, PDU, then everything else</summary>
+<br>
+<img src="docs/rack/power.svg" width="560" alt="The wall feeds the UPS, and a UPS battery outlet feeds the PDU. The switch and both Lenovos run through bricks on the shelf. The gateway and modem adapters plug into the PDU.">
+</details>
+
+<details>
+<summary><b>Network</b> — modem, gateway, switch and patch panel</summary>
+<br>
+<img src="docs/rack/network.svg" width="560" alt="The modem feeds the gateway, which feeds switch port 8. House runs come in on jacks 1 to 4, the M920q on jack 5 and the second Lenovo on jack 6, each patched to the switch port with the same number.">
+</details>
+
+<details>
+<summary><b>UPS shutdown</b> — how the servers learn the battery is low</summary>
+<br>
+<img src="docs/rack/signal.svg" width="560" alt="The UPS reports to the M920q over USB. The second Lenovo reads the same status from the M920q through the switch.">
+
+The M920q reads the UPS over USB through [`apps/nut/`](apps/nut/) and powers off
+at 30% charge or 15 minutes of runtime, whichever comes first. The second Lenovo
+will read the same status over the network. The switch has to be on battery too,
+or that node never hears about the outage.
+</details>
+
+The drawings come from [`docs/rack/build.mjs`](docs/rack/build.mjs).
+
 ## What runs
 
 | | Service | Role | On the LAN | On the internet |
@@ -232,6 +268,7 @@ argocd/
   root.yaml       the app-of-apps, applied once by hand at bootstrap
   apps/           27 Applications — Helm charts and the paths below
 apps/             one directory per workload, kustomize + SealedSecrets
+docs/rack/        the rack drawings and the script that generates them
 terraform/
   cloudflare/     all DNS in the zone, the tunnel's ingress list, Access policies
   aws-ci/         the OIDC roles CI assumes — applied from a laptop, so CI holds
