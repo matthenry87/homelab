@@ -1,0 +1,16 @@
+# Template for the two gitignored patches that hold the `talos` user's password from
+# upsd.users (apps/nut/), which gen.sh picks up with the other patches:
+#   patches/90-nut-client.local.yaml          MONITOR ups@127.0.0.1 (this node: extension
+#                                             services share the host network namespace,
+#                                             and the nut-upsd pod is hostNetwork)
+#   patches-worker/90-nut-client.local.yaml   MONITOR ups@192.168.50.10 (over the LAN)
+# On Talos, SHUTDOWNCMD must be /sbin/poweroff - the extension binds /sbin/init there,
+# and it asks machined for a normal graceful shutdown.
+apiVersion: v1alpha1
+kind: ExtensionServiceConfig
+name: nut-client
+configFiles:
+  - content: |-
+        MONITOR ups@127.0.0.1 1 talos <password> secondary
+        SHUTDOWNCMD "/sbin/poweroff"
+    mountPath: /usr/local/etc/nut/upsmon.conf

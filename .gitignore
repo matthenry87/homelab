@@ -18,3 +18,8 @@ __pycache__/
 # provisioned. Once a dashboard is in the ConfigMap above, Grafana owns it and an API
 # push to the same uid is rejected - regenerate this only for a new dashboard.
 apps/grafana/dashboards/networking-dashboard.json
+
+# Plaintext inputs that hold credentials, sealed or applied from here and never committed:
+# apps/nut/nut-auth.local.yaml (kubeseal input) and talos/patches{,-worker}/90-nut-client.local.yaml
+# (picked up by gen.sh's patches/*.yaml glob; template in talos/nut-client.example.yaml).
+*.local.yaml

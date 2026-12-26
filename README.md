@@ -28,7 +28,7 @@ Whatever is not committed here does not survive.
 
 <br/>
 
-**1** node · **26** Argo CD Applications · **27** scrape jobs / **36** targets · **129k** active series · **3** months retention
+**1** node · **27** Argo CD Applications · **27** scrape jobs / **36** targets · **129k** active series · **3** months retention
 
 </div>
 
@@ -117,7 +117,7 @@ flowchart LR
     gh -->|"squash merge"| main(("main"))
     main --> argo["Argo CD<br/>root app-of-apps"]
     main --> tf["Actions<br/>terraform apply"]
-    argo -->|"sync · prune · selfHeal"| node["talos-m920q<br/>26 Applications"]
+    argo -->|"sync · prune · selfHeal"| node["talos-m920q<br/>27 Applications"]
     tf -->|"Cloudflare API"| edge["DNS · tunnel ingress · Access"]
     edge -.->|"cloudflared"| node
     main -.->|"talosctl apply-config<br/>by hand"| node
@@ -149,7 +149,7 @@ the machine config `gen.sh` renders, with `talosctl apply-config`, and then the
 app-of-apps:
 
 ```sh
-kubectl apply -f argocd/root.yaml   # pulls in the other 26 Applications
+kubectl apply -f argocd/root.yaml   # pulls in the other 27 Applications
 ```
 
 Argo CD reads this repository over SSH with a read-only deploy key, so a public
@@ -166,7 +166,7 @@ grant itself more.
 | Hardware | Lenovo ThinkCentre M920q · i5-8500T · 256 GB NVMe |
 | OS | Talos Linux **v1.14.6** — immutable, API-managed, no shell |
 | Node | `talos-m920q` at `192.168.50.10`, context `admin@home` |
-| Extensions | [Image Factory](talos/schematic.yaml) schematic: `i915`, `intel-ucode`, `mei` |
+| Extensions | [Image Factory](talos/schematic.yaml) schematic: `i915`, `intel-ucode`, `mei`, `nut-client` |
 | Acceleration | iGPU at `/dev/dri/renderD128`, advertised as `gpu.intel.com/i915` and used by Frigate for OpenVINO detection |
 | Storage | `local-path` on `/var/mnt/local`, the default StorageClass |
 | LoadBalancer | MetalLB in pure L2, pool [`192.168.50.220-227`](apps/metallb-config/pool.yaml) |
@@ -230,7 +230,7 @@ talos/            Image Factory schematic, config patches, gen.sh
   patches/        the multi-document Talos 1.14 config, one concern per file
 argocd/
   root.yaml       the app-of-apps, applied once by hand at bootstrap
-  apps/           26 Applications — Helm charts and the paths below
+  apps/           27 Applications — Helm charts and the paths below
 apps/             one directory per workload, kustomize + SealedSecrets
 terraform/
   cloudflare/     all DNS in the zone, the tunnel's ingress list, Access policies
