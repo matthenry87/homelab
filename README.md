@@ -302,33 +302,6 @@ README: **[cloudflare](terraform/cloudflare/README.md)** ·
 
 ## Known issues
 
-**The node used to hard-reset. It has not since 2026-12-04, and the cause was
-never proven.** Eight unexplained resets between 12-03 01:39 and 12-04 09:29
-MST, 30 minutes to 22 hours apart, each one self-recovering and bumping every
-pod's restart count. As of 12-09 it has gone five days without one, on a
-different wall outlet and on BIOS `M1UKT79A` (03/2026) in place of the 2019
-`M1UKT47A`. Both changes were in by 12:39 on 12-04, so which of them fixed it,
-if either did, is unknown.
-
-Talos keeps `/var/log/kernel.log` on the ephemeral partition *across reboots*,
-which is what made this diagnosable at all: a graceful reboot logs a
-`reboot sequence` or `shutdown sequence`, while a hard reset logs nothing and
-leaves XFS recovering its log on the next boot. On that evidence the following
-were ruled out — Talos and the software stack, kernel faults (no panic, oops,
-MCE or soft-lockup across any boot), thermal (35.9 °C at the moment of death,
-zero throttle events), CPU or load spikes, an armed watchdog, and whole-house
-power. The old outlet was not. If the resets come back on the new one, suspicion
-returns to the box itself: the 65 W brick and DC jack, the board VRM, RAM, or an
-intermittently stalling fan — which this board exposes no tachometer for.
-
-Off-box etcd and Home Assistant backups were taken on 12-04, and an
-[off-box dead-man](apps/node-deadman/) notices a reset that *doesn't* come back
-from somewhere that is still alive. A UPS with USB logging goes in after
-Christmas (see the [roadmap](#roadmap)); until then the power stays as it is,
-because every quiet day is a cleaner baseline.
-
-Open follow-ups:
-
 - [ ] The remote dead-man check is still on healthchecks.io's defaults — period
       1 day, grace 1 hour — so it would not fire for 25 hours. It needs the
       5m / 10m tuning that [`deadman.yaml`](apps/node-deadman/deadman.yaml)
