@@ -18,7 +18,7 @@ Whatever is not committed here does not survive.
 [![Helm](https://img.shields.io/badge/Helm-charts_pinned-0F1689?style=for-the-badge&logo=helm&logoColor=white)](argocd/apps/)
 [![Sealed Secrets](https://img.shields.io/badge/Sealed_Secrets-2.22.0-0075A8?style=for-the-badge)](AGENTS.md#this-repo-is-public)
 
-[![Home Assistant](https://img.shields.io/badge/Home_Assistant-2026.11.3-18BCF2?style=for-the-badge&logo=homeassistant&logoColor=white)](apps/home-assistant/)
+[![Home Assistant](https://img.shields.io/badge/Home_Assistant-2026.12.2-18BCF2?style=for-the-badge&logo=homeassistant&logoColor=white)](apps/home-assistant/)
 [![Frigate](https://img.shields.io/badge/Frigate-0.18.3-0E6BA8?style=for-the-badge)](apps/frigate/)
 [![Grafana](https://img.shields.io/badge/Grafana-13.3.2-F46800?style=for-the-badge&logo=grafana&logoColor=white)](apps/grafana/)
 [![Terraform](https://img.shields.io/badge/Terraform-Cloudflare-844FBA?style=for-the-badge&logo=terraform&logoColor=white)](terraform/cloudflare/)
@@ -28,7 +28,7 @@ Whatever is not committed here does not survive.
 
 <br/>
 
-**1** node · **27** Argo CD Applications · **27** scrape jobs / **36** targets · **129k** active series · **3** months retention
+**1** node · **27** Argo CD Applications · **26** scrape jobs / **35** targets · **118k** active series · **3** months retention
 
 </div>
 
@@ -144,9 +144,16 @@ Conventions, and the traps that have already cost hours, live in
 **[AGENTS.md](AGENTS.md)** — written for coding agents and equally for a human
 doing the same work.
 
-Two things are applied by hand, and only when building the node from scratch —
-the machine config `gen.sh` renders, with `talosctl apply-config`, and then the
-app-of-apps:
+Two things are applied by hand. The machine config goes on with `talosctl` each
+time it changes, and a change to the extensions also needs an upgrade to the new
+Image Factory installer, which reboots the node:
+
+```sh
+talosctl apply-config -f talos/controlplane.yaml
+talosctl upgrade --image <the image in talos/patches/02-install.yaml>
+```
+
+The app-of-apps is applied once, when building the cluster from scratch:
 
 ```sh
 kubectl apply -f argocd/root.yaml   # pulls in the other 27 Applications
@@ -163,19 +170,25 @@ grant itself more.
 
 | | |
 | --- | --- |
-| Hardware | Lenovo ThinkCentre M920q · i5-8500T · 256 GB NVMe |
+| Hardware | Lenovo ThinkCentre M920q · i5-8500T · 16 GB RAM · 256 GB NVMe |
 | OS | Talos Linux **v1.14.6** — immutable, API-managed, no shell |
 | Node | `talos-m920q` at `192.168.50.10`, context `admin@home` |
 | Extensions | [Image Factory](talos/schematic.yaml) schematic: `i915`, `intel-ucode`, `mei`, `nut-client` |
 | Acceleration | iGPU at `/dev/dri/renderD128`, advertised as `gpu.intel.com/i915` and used by Frigate for OpenVINO detection |
 | Storage | `local-path` on `/var/mnt/local`, the default StorageClass |
 | LoadBalancer | MetalLB in pure L2, pool [`192.168.50.220-227`](apps/metallb-config/pool.yaml) |
+| Network | UniFi Cloud Gateway Ultra and U6+ access point, TP-Link TL-SG108PE PoE switch. The gateway hands out `.50`–`.199` and reserves `.10` for the node |
+| Power | CyberPower CP850PFCLCD UPS, read over USB by [`apps/nut/`](apps/nut/) |
 
 Machine config is generated, never hand-edited: [`talos/gen.sh`](talos/gen.sh)
-renders [`talos/patches/`](talos/patches/) over `secrets.yaml` and ends in
-`talosctl validate --strict`, so a deprecation warning is a build failure.
-`secrets.yaml`, `talosconfig` and `controlplane.yaml` are gitignored — they hold
-cluster private keys. **Keep `secrets.yaml` backed up offline; without it the
+renders `controlplane.yaml` from [`talos/patches/`](talos/patches/) and
+`worker.yaml` from [`talos/patches-worker/`](talos/patches-worker/), both over
+`secrets.yaml`, and ends in `talosctl validate --strict`, so a deprecation
+warning is a build failure. The rendered configs, `secrets.yaml` and
+`talosconfig` are gitignored because they hold cluster private keys. So are the
+two `*.local.yaml` patches that hold the UPS password; `gen.sh` stops if either
+is missing, and [`nut-client.example.yaml`](talos/nut-client.example.yaml) is
+the template. **Keep `secrets.yaml` backed up offline; without it the
 cluster cannot be rebuilt.**
 
 ## The rack
@@ -218,7 +231,7 @@ The drawings come from [`docs/rack/build.mjs`](docs/rack/build.mjs).
 
 | | Service | Role | On the LAN | On the internet |
 | :-: | --- | --- | --- | --- |
-| <img src="https://cdn.simpleicons.org/homeassistant/18BCF2" width="18"> | [Home Assistant](apps/home-assistant/) `2026.11.3` | The reason the cluster exists | `192.168.50.10:8123` (hostNetwork) | `ha` · `ha-mobile` |
+| <img src="https://cdn.simpleicons.org/homeassistant/18BCF2" width="18"> | [Home Assistant](apps/home-assistant/) `2026.12.2` | The reason the cluster exists | `ha.home` · `192.168.50.10:8123` (hostNetwork) | `ha` · `ha-mobile` |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/blakeblackshear/frigate/dev/docs/static/img/branding/logo-dark.svg"><img src="https://raw.githubusercontent.com/blakeblackshear/frigate/dev/docs/static/img/branding/logo.svg" width="18" alt=""></picture> | [Frigate](apps/frigate/) `0.18.3` | NVR with OpenVINO detection on the iGPU | `frigate.home` · RTSP `192.168.50.223:8554` | `frigate` → `:8971` |
 | <img src="https://cdn.simpleicons.org/eclipsemosquitto/3C5280/8CA3C7" width="18"> | [Mosquitto](apps/mosquitto/) `2.0.23` | MQTT broker, one user per client | `192.168.50.220:1883` | — |
 | <img src="https://cdn.simpleicons.org/influxdb/22ADF6" width="18"> | [InfluxDB](apps/influxdb/) `1.11.8` | Home Assistant's long-term state history | ClusterIP `:8086` | — |
@@ -232,12 +245,15 @@ The drawings come from [`docs/rack/build.mjs`](docs/rack/build.mjs).
 | <img src="https://cdn.simpleicons.org/tailscale/242424/FFFFFF" width="18"> | [Tailscale](apps/tailscale/) `v1.90.9` | Subnet router advertising `192.168.50.0/24` | — | tailnet only |
 | 📷 | [wyze-bridge](apps/wyze-bridge/) | Wyze cameras → RTSP and snapshots for HA | `:1984` / `:8554` | — |
 | ⚡ | [xcel-itron2mqtt](apps/xcel-itron/) `1.2.0` | Smart meter → MQTT, with a [watchdog](apps/xcel-itron/watchdog.yaml) | — | — |
+| 🔋 | [NUT](apps/nut/) `2.8.5` | Reads the UPS over USB; the Talos `nut-client` extension powers the node off on low battery | `192.168.50.10:3493` | — |
 | 💓 | [node-deadman](apps/node-deadman/) | Heartbeat pushed off-box every 5 min | — | healthchecks.io |
 
 Plus the platform itself: `metallb` 0.16.2, `sealed-secrets` 2.22.0,
-`metrics-server` 3.14.0, `local-path`, the Intel GPU device plugin, and the
-[namespaces](apps/namespaces/home.yaml) that have to opt out of Pod Security
-`baseline` because Home Assistant, Frigate and node-exporter need the host.
+`metrics-server` 3.14.0, `local-path`, the Gateway API CRDs, the Intel GPU device
+plugin, exporters for [Cloudflare](apps/cloudflare-exporter/) and
+[blackbox](apps/blackbox/) probes, and the [namespaces](apps/namespaces/home.yaml)
+that have to opt out of Pod Security `baseline` because Home Assistant, Frigate,
+NUT and node-exporter need the host.
 
 ### Publishing something
 
@@ -264,6 +280,7 @@ editor, and CI applies it on merge. Two deliberate asymmetries are worth knowing
 ```
 talos/            Image Factory schematic, config patches, gen.sh
   patches/        the multi-document Talos 1.14 config, one concern per file
+  patches-worker/ what differs for a worker node
 argocd/
   root.yaml       the app-of-apps, applied once by hand at bootstrap
   apps/           27 Applications — Helm charts and the paths below
@@ -302,6 +319,11 @@ README: **[cloudflare](terraform/cloudflare/README.md)** ·
 
 ## Known issues
 
+- [ ] If power returns after a low-battery shutdown but before the UPS runs flat,
+      the node never loses AC, so it stays off until someone presses the button.
+      [`nut.yaml`](apps/nut/nut.yaml) explains why this isn't automated yet.
+- [ ] The low-battery shutdown has only been tested against a simulated UPS, not
+      with a real power cut.
 - [ ] The remote dead-man check is still on healthchecks.io's defaults — period
       1 day, grace 1 hour — so it would not fire for 25 hours. It needs the
       5m / 10m tuning that [`deadman.yaml`](apps/node-deadman/deadman.yaml)
@@ -314,19 +336,16 @@ README: **[cloudflare](terraform/cloudflare/README.md)** ·
 
 ## Roadmap
 
-**Power and rack**
+**Power**
 
-- [ ] CyberPower CP850PFCLCD UPS, with its USB data exported as metrics and a
-      graceful shutdown on low battery
-- [ ] 10-inch rack: 1U PDU, shelf, keystone couplers and slim patch leads
-- [ ] TP-Link TL-SG108PE PoE switch, which can also power the RLC-811A
+- [ ] UPS charge, load and runtime exported as metrics, with a dashboard
 
 **Storage**
 
 - [ ] NAS over NFS, so Frigate recordings and Home Assistant's 03:30 backup stop
       sharing the one NVMe with everything else
-- [ ] An off-box copy of `grafana-data`, which holds every dashboard and the
-      restored InfluxDB datasource and has no backup today
+- [ ] An off-box copy of `grafana-data`, which holds the dashboards that are not
+      in git yet and the restored InfluxDB datasource and has no backup today
 
 **Observability**
 
@@ -337,15 +356,17 @@ README: **[cloudflare](terraform/cloudflare/README.md)** ·
 
 **Cluster**
 
-- [ ] A second and third node for real etcd quorum. Note before any peer joins:
-      `cluster.etcd.advertisedSubnets` is unset, so the member currently
+- [ ] A second Lenovo as a worker, `talos-worker1`. Its config is ready; installing
+      it wipes its NVMe.
+- [ ] A third node, and then real etcd quorum across all three. Note before any
+      etcd peer joins: `cluster.etcd.advertisedSubnets` is unset, so the member currently
       advertises its *Tailscale* address as its peer URL — harmless with no
       peers, not harmless with one.
 
 **Home**
 
-- [ ] The remaining Reolink E1 Pro and RLC-811A cameras into Frigate, and the
-      dead Wyze units replaced
+- [ ] The remaining Reolink E1 Pro and RLC-811A cameras into Frigate, with the
+      RLC-811A powered by the PoE switch, and the dead Wyze units replaced
 - [ ] ESPHome ESP32 Bluetooth proxies — Talos ships with `CONFIG_BT` unset, so
       the M920q's onboard Bluetooth is unusable and BLE has to arrive over the
       network
