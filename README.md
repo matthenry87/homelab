@@ -28,7 +28,7 @@ Whatever is not committed here does not survive.
 
 <br/>
 
-**1** node · **27** Argo CD Applications · **27** scrape jobs / **36** targets · **118k** active series · **3** months retention
+**1** node · **28** Argo CD Applications · **28** scrape jobs / **37** targets · **118k** active series · **3** months retention
 
 </div>
 
@@ -117,7 +117,7 @@ flowchart LR
     gh -->|"squash merge"| main(("main"))
     main --> argo["Argo CD<br/>root app-of-apps"]
     main --> tf["Actions<br/>terraform apply"]
-    argo -->|"sync · prune · selfHeal"| node["talos-m920q<br/>27 Applications"]
+    argo -->|"sync · prune · selfHeal"| node["talos-m920q<br/>28 Applications"]
     tf -->|"Cloudflare API"| edge["DNS · tunnel ingress · Access"]
     edge -.->|"cloudflared"| node
     main -.->|"talosctl apply-config<br/>by hand"| node
@@ -156,7 +156,7 @@ talosctl upgrade --image <the image in talos/patches/02-install.yaml>
 The app-of-apps is applied once, when building the cluster from scratch:
 
 ```sh
-kubectl apply -f argocd/root.yaml   # pulls in the other 27 Applications
+kubectl apply -f argocd/root.yaml   # pulls in the other 28 Applications
 ```
 
 Argo CD reads this repository over SSH with a read-only deploy key, so a public
@@ -250,8 +250,8 @@ The drawings come from [`docs/rack/build.mjs`](docs/rack/build.mjs).
 
 Plus the platform itself: `metallb` 0.16.2, `sealed-secrets` 2.22.0,
 `metrics-server` 3.14.0, `local-path`, the Gateway API CRDs, the Intel GPU device
-plugin, exporters for [Cloudflare](apps/cloudflare-exporter/) and
-[blackbox](apps/blackbox/) probes, and the [namespaces](apps/namespaces/home.yaml)
+plugin, exporters for [Cloudflare](apps/cloudflare-exporter/),
+[UniFi](apps/unpoller/) and [blackbox](apps/blackbox/) probes, and the [namespaces](apps/namespaces/home.yaml)
 that have to opt out of Pod Security `baseline` because Home Assistant, Frigate,
 NUT and node-exporter need the host.
 
@@ -283,7 +283,7 @@ talos/            Image Factory schematic, config patches, gen.sh
   patches-worker/ what differs for a worker node
 argocd/
   root.yaml       the app-of-apps, applied once by hand at bootstrap
-  apps/           27 Applications — Helm charts and the paths below
+  apps/           28 Applications — Helm charts and the paths below
 apps/             one directory per workload, kustomize + SealedSecrets
 docs/rack/        the rack drawings and the script that generates them
 terraform/
