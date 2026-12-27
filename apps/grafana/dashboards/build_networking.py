@@ -70,10 +70,11 @@ L.add([
           desc="Share of tunnel responses that were 5xx. clamp_min keeps it from "
                "dividing by zero while the tunnel is idle."), 3, 4),
 
-    (stat("LAN NOW", [(f"sum(rate(node_network_receive_bytes_total{{device=\"eno2\"}}[{RI}]) "
-                       f"+ rate(node_network_transmit_bytes_total{{device=\"eno2\"}}[{RI}]))", "")],
+    (stat("LAN NOW", [(f"sum(rate(node_network_receive_bytes_total{{device=~\"eno.*\"}}[{RI}]) "
+                       f"+ rate(node_network_transmit_bytes_total{{device=~\"eno.*\"}}[{RI}]))", "")],
           unit="Bps", decimals=1, graph="area", color=fixed(TEAL), textsize=26,
-          desc="Total bytes per second across the physical NIC, both directions."), 3, 4),
+          desc="Bytes per second across every node's physical NIC, both directions. Traffic "
+               "between the two nodes is counted at each end."), 3, 4),
 
     (stat("DNS QPS", [(f"sum(rate(coredns_dns_requests_total[{RI}]))", "")],
           unit="reqps", decimals=1, graph="area", color=fixed(BLUE), textsize=26,
@@ -376,7 +377,10 @@ L.add([
 ])
 
 # ───────────────────────── HOST NIC ─────────────────────────
-L.row("Host interface — $interface")
+# The node_* panels in this row, the sockets row and the overlay panel follow the $node
+# picker: scope_to_node() runs over everything from here down. LAN NOW stays cluster-wide.
+FIRST_SCOPED = len(L.panels)
+L.row("Host interface — $node")
 
 L.add([
     (ts("Throughput",
@@ -431,7 +435,7 @@ L.add([
     (bargauge("ARP neighbours",
               [("node_arp_entries", "{{device}}", {"instant": True})],
               decimals=0, display="gradient",
-              desc="Hosts each interface has resolved recently: eno2 is the LAN, cni0 is "
+              desc="Hosts each interface has resolved recently: eno1 or eno2 is the LAN, cni0 is "
                    "the pod network. A rough count of what is alive on the wire."), 4, 7),
     (ts("Softnet backlog",
         [(f"sum(rate(node_softnet_dropped_total[{RI}]))", "dropped"),
@@ -470,7 +474,7 @@ L.add([
 ])
 
 # ──────────────────────── SOCKETS / TCP ────────────────────────
-L.row("Sockets and TCP health")
+L.row("Sockets and TCP health — $node")
 
 L.add([
     (ts("Connection states",
@@ -600,9 +604,9 @@ L.add([
         unit="Bps", decimals=1, fill=55, stack=True,
         desc="Filtered to interface eth0 on purpose. hostNetwork pods — Home Assistant, "
              "Tailscale, wyze-bridge, kube-proxy and the control plane — report the "
-             "host's own eno2 counters instead of their own, so including them would "
+             "host's own NIC counters instead of their own, so including them would "
              "show the same number ten times over."), 12, 8),
-    (ts("Overlay and tunnel interfaces",
+    (ts("Overlay and tunnel interfaces — $node",
         [(f'rate(node_network_receive_bytes_total{{device=~"cni0|flannel.1|tailscale0"}}[{RI}])',
           "rx {{device}}"),
          (f'-rate(node_network_transmit_bytes_total{{device=~"cni0|flannel.1|tailscale0"}}[{RI}])',
@@ -649,6 +653,8 @@ L.add([
 ])
 
 # ─────────────────────────── ASSEMBLY ───────────────────────────
+scope_to_node(L.panels[FIRST_SCOPED:])
+
 spec = {
     # Explicit, and the fix for the duplicate: without a uid here the file provisioner
     # invents one per import, so this dashboard could never be the same object as the one
@@ -679,15 +685,23 @@ spec = {
     "weekStart": "",
     "panels": L.panels,
     "templating": {"list": [
+        {"name": "node", "label": "Node", "type": "query", "datasource": DS,
+         "query": {"qryType": 1, "query": "label_values(kube_node_info, node)", "refId": "node"},
+         "definition": "label_values(kube_node_info, node)",
+         "multi": False, "includeAll": False,
+         "current": {"text": "talos-m920q", "value": "talos-m920q"},
+         "refresh": 2, "sort": 1, "options": []},
         # veth* is one interface per running pod and would swamp the picker; the rest are
-        # kernel pseudo-devices that never carry traffic.
+        # kernel pseudo-devices that never carry traffic. The NIC is eno2 on talos-m920q and
+        # eno1 on talos-worker1, so both are selected and the list is not filtered by $node:
+        # switching nodes then always lands on that node's NIC.
         {"name": "interface", "label": "Interface", "type": "query", "datasource": DS,
          "query": {"qryType": 1, "query": "label_values(node_network_up, device)",
                    "refId": "interface"},
          "definition": "label_values(node_network_up, device)",
          "regex": "/^(?!veth|dummy|sit0|ip6tnl|teql|tunl|bond|lo$)/",
          "multi": True, "includeAll": True, "allValue": ".*",
-         "current": {"text": ["eno2"], "value": ["eno2"]},
+         "current": {"text": ["eno1", "eno2"], "value": ["eno1", "eno2"]},
          "refresh": 2, "sort": 1, "options": []},
     ]},
     "annotations": {"list": [
@@ -704,8 +718,8 @@ spec = {
         {"datasource": DS, "enable": True, "hide": False, "iconColor": RED,
          "name": "Node reboot", "iconSize": 12,
          "target": {"expr": "changes(node_boot_time_seconds[5m]) > 0",
-                    "refId": "Anno", "interval": "", "legendFormat": "Node rebooted"},
-         "titleFormat": "Node rebooted"},
+                    "refId": "Anno", "interval": "", "legendFormat": "{{instance}} rebooted"},
+         "titleFormat": "{{instance}} rebooted"},
     ]},
 }
 

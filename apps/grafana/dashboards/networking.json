@@ -431,7 +431,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(rate(node_network_receive_bytes_total{device=\"eno2\"}[$__rate_interval]) + rate(node_network_transmit_bytes_total{device=\"eno2\"}[$__rate_interval]))",
+          "expr": "sum(rate(node_network_receive_bytes_total{device=~\"eno.*\"}[$__rate_interval]) + rate(node_network_transmit_bytes_total{device=~\"eno.*\"}[$__rate_interval]))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -480,7 +480,7 @@
           "titleSize": 13
         }
       },
-      "description": "Total bytes per second across the physical NIC, both directions.",
+      "description": "Bytes per second across every node's physical NIC, both directions. Traffic between the two nodes is counted at each end.",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -3929,7 +3929,7 @@
     },
     {
       "type": "row",
-      "title": "Host interface — $interface",
+      "title": "Host interface — $node",
       "id": 45,
       "collapsed": false,
       "gridPos": {
@@ -3955,7 +3955,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_network_receive_bytes_total{device=~\"$interface\"}[$__rate_interval])",
+          "expr": "rate(node_network_receive_bytes_total{instance=\"$node\", device=~\"$interface\"}[$__rate_interval])",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -3967,7 +3967,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "-rate(node_network_transmit_bytes_total{device=~\"$interface\"}[$__rate_interval])",
+          "expr": "-rate(node_network_transmit_bytes_total{instance=\"$node\", device=~\"$interface\"}[$__rate_interval])",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -4091,7 +4091,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_network_receive_packets_total{device=~\"$interface\"}[$__rate_interval])",
+          "expr": "rate(node_network_receive_packets_total{instance=\"$node\", device=~\"$interface\"}[$__rate_interval])",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -4103,7 +4103,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "-rate(node_network_transmit_packets_total{device=~\"$interface\"}[$__rate_interval])",
+          "expr": "-rate(node_network_transmit_packets_total{instance=\"$node\", device=~\"$interface\"}[$__rate_interval])",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -4227,7 +4227,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_network_receive_errs_total{device=~\"$interface\"}[$__rate_interval])",
+          "expr": "rate(node_network_receive_errs_total{instance=\"$node\", device=~\"$interface\"}[$__rate_interval])",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -4239,7 +4239,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_network_transmit_errs_total{device=~\"$interface\"}[$__rate_interval])",
+          "expr": "rate(node_network_transmit_errs_total{instance=\"$node\", device=~\"$interface\"}[$__rate_interval])",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -4251,7 +4251,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_network_receive_drop_total{device=~\"$interface\"}[$__rate_interval])",
+          "expr": "rate(node_network_receive_drop_total{instance=\"$node\", device=~\"$interface\"}[$__rate_interval])",
           "refId": "C",
           "range": true,
           "instant": false,
@@ -4263,7 +4263,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_network_transmit_drop_total{device=~\"$interface\"}[$__rate_interval])",
+          "expr": "rate(node_network_transmit_drop_total{instance=\"$node\", device=~\"$interface\"}[$__rate_interval])",
           "refId": "D",
           "range": true,
           "instant": false,
@@ -4387,7 +4387,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_nf_conntrack_entries / node_nf_conntrack_entries_limit * 100",
+          "expr": "node_nf_conntrack_entries{instance=\"$node\"} / node_nf_conntrack_entries_limit{instance=\"$node\"} * 100",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -4469,7 +4469,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(increase(node_network_carrier_changes_total{device=~\"$interface\"}[24h]))",
+          "expr": "sum(increase(node_network_carrier_changes_total{instance=\"$node\", device=~\"$interface\"}[24h]))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -4547,7 +4547,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_arp_entries",
+          "expr": "node_arp_entries{instance=\"$node\"}",
           "refId": "A",
           "range": false,
           "instant": true,
@@ -4595,7 +4595,7 @@
           "titleSize": 12
         }
       },
-      "description": "Hosts each interface has resolved recently: eno2 is the LAN, cni0 is the pod network. A rough count of what is alive on the wire.",
+      "description": "Hosts each interface has resolved recently: eno1 or eno2 is the LAN, cni0 is the pod network. A rough count of what is alive on the wire.",
       "gridPos": {
         "h": 7,
         "w": 4,
@@ -4618,7 +4618,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(rate(node_softnet_dropped_total[$__rate_interval]))",
+          "expr": "sum(rate(node_softnet_dropped_total{instance=\"$node\"}[$__rate_interval]))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -4630,7 +4630,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(rate(node_softnet_times_squeezed_total[$__rate_interval]))",
+          "expr": "sum(rate(node_softnet_times_squeezed_total{instance=\"$node\"}[$__rate_interval]))",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -4754,7 +4754,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_network_info",
+          "expr": "node_network_info{instance=\"$node\"}",
           "refId": "A",
           "range": false,
           "instant": true,
@@ -4767,7 +4767,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_network_mtu_bytes",
+          "expr": "node_network_mtu_bytes{instance=\"$node\"}",
           "refId": "B",
           "range": false,
           "instant": true,
@@ -4780,7 +4780,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_network_speed_bytes * 8",
+          "expr": "node_network_speed_bytes{instance=\"$node\"} * 8",
           "refId": "C",
           "range": false,
           "instant": true,
@@ -4793,7 +4793,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_network_up",
+          "expr": "node_network_up{instance=\"$node\"}",
           "refId": "D",
           "range": false,
           "instant": true,
@@ -4962,7 +4962,7 @@
     },
     {
       "type": "row",
-      "title": "Sockets and TCP health",
+      "title": "Sockets and TCP health — $node",
       "id": 54,
       "collapsed": false,
       "gridPos": {
@@ -4988,7 +4988,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_netstat_Tcp_CurrEstab",
+          "expr": "node_netstat_Tcp_CurrEstab{instance=\"$node\"}",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -5000,7 +5000,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_sockstat_TCP_tw",
+          "expr": "node_sockstat_TCP_tw{instance=\"$node\"}",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -5012,7 +5012,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_sockstat_TCP_orphan",
+          "expr": "node_sockstat_TCP_orphan{instance=\"$node\"}",
           "refId": "C",
           "range": true,
           "instant": false,
@@ -5150,7 +5150,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_netstat_Tcp_RetransSegs[$__rate_interval]) / clamp_min(rate(node_netstat_Tcp_OutSegs[$__rate_interval]), 0.001) * 100",
+          "expr": "rate(node_netstat_Tcp_RetransSegs{instance=\"$node\"}[$__rate_interval]) / clamp_min(rate(node_netstat_Tcp_OutSegs{instance=\"$node\"}[$__rate_interval]), 0.001) * 100",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -5162,7 +5162,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_netstat_TcpExt_TCPSynRetrans[$__rate_interval])",
+          "expr": "rate(node_netstat_TcpExt_TCPSynRetrans{instance=\"$node\"}[$__rate_interval])",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -5289,7 +5289,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_netstat_TcpExt_ListenDrops[$__rate_interval])",
+          "expr": "rate(node_netstat_TcpExt_ListenDrops{instance=\"$node\"}[$__rate_interval])",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -5301,7 +5301,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_netstat_TcpExt_ListenOverflows[$__rate_interval])",
+          "expr": "rate(node_netstat_TcpExt_ListenOverflows{instance=\"$node\"}[$__rate_interval])",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -5313,7 +5313,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_netstat_Tcp_OutRsts[$__rate_interval])",
+          "expr": "rate(node_netstat_Tcp_OutRsts{instance=\"$node\"}[$__rate_interval])",
           "refId": "C",
           "range": true,
           "instant": false,
@@ -5452,7 +5452,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_netstat_Udp_RcvbufErrors[$__rate_interval])",
+          "expr": "rate(node_netstat_Udp_RcvbufErrors{instance=\"$node\"}[$__rate_interval])",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -5464,7 +5464,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_netstat_Udp_SndbufErrors[$__rate_interval])",
+          "expr": "rate(node_netstat_Udp_SndbufErrors{instance=\"$node\"}[$__rate_interval])",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -5476,7 +5476,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_netstat_Udp_InErrors[$__rate_interval])",
+          "expr": "rate(node_netstat_Udp_InErrors{instance=\"$node\"}[$__rate_interval])",
           "refId": "C",
           "range": true,
           "instant": false,
@@ -5488,7 +5488,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_netstat_Udp_NoPorts[$__rate_interval])",
+          "expr": "rate(node_netstat_Udp_NoPorts{instance=\"$node\"}[$__rate_interval])",
           "refId": "D",
           "range": true,
           "instant": false,
@@ -5627,7 +5627,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_sockstat_sockets_used",
+          "expr": "node_sockstat_sockets_used{instance=\"$node\"}",
           "refId": "A",
           "range": false,
           "instant": true,
@@ -5639,7 +5639,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_sockstat_TCP_inuse",
+          "expr": "node_sockstat_TCP_inuse{instance=\"$node\"}",
           "refId": "B",
           "range": false,
           "instant": true,
@@ -5651,7 +5651,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_sockstat_UDP_inuse",
+          "expr": "node_sockstat_UDP_inuse{instance=\"$node\"}",
           "refId": "C",
           "range": false,
           "instant": true,
@@ -5663,7 +5663,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_sockstat_TCP_alloc",
+          "expr": "node_sockstat_TCP_alloc{instance=\"$node\"}",
           "refId": "D",
           "range": false,
           "instant": true,
@@ -5675,7 +5675,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_sockstat_RAW_inuse",
+          "expr": "node_sockstat_RAW_inuse{instance=\"$node\"}",
           "refId": "E",
           "range": false,
           "instant": true,
@@ -5746,7 +5746,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_sockstat_TCP_mem_bytes",
+          "expr": "node_sockstat_TCP_mem_bytes{instance=\"$node\"}",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -5758,7 +5758,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "node_sockstat_UDP_mem_bytes",
+          "expr": "node_sockstat_UDP_mem_bytes{instance=\"$node\"}",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -6700,7 +6700,7 @@
           "maxHeight": 600
         }
       },
-      "description": "Filtered to interface eth0 on purpose. hostNetwork pods — Home Assistant, Tailscale, wyze-bridge, kube-proxy and the control plane — report the host's own eno2 counters instead of their own, so including them would show the same number ten times over.",
+      "description": "Filtered to interface eth0 on purpose. hostNetwork pods — Home Assistant, Tailscale, wyze-bridge, kube-proxy and the control plane — report the host's own NIC counters instead of their own, so including them would show the same number ten times over.",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -6711,7 +6711,7 @@
     {
       "id": 71,
       "type": "timeseries",
-      "title": "Overlay and tunnel interfaces",
+      "title": "Overlay and tunnel interfaces — $node",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -6723,7 +6723,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "rate(node_network_receive_bytes_total{device=~\"cni0|flannel.1|tailscale0\"}[$__rate_interval])",
+          "expr": "rate(node_network_receive_bytes_total{instance=\"$node\", device=~\"cni0|flannel.1|tailscale0\"}[$__rate_interval])",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -6735,7 +6735,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "-rate(node_network_transmit_bytes_total{device=~\"cni0|flannel.1|tailscale0\"}[$__rate_interval])",
+          "expr": "-rate(node_network_transmit_bytes_total{instance=\"$node\", device=~\"cni0|flannel.1|tailscale0\"}[$__rate_interval])",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -7165,6 +7165,30 @@
   "templating": {
     "list": [
       {
+        "name": "node",
+        "label": "Node",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "victoriametrics"
+        },
+        "query": {
+          "qryType": 1,
+          "query": "label_values(kube_node_info, node)",
+          "refId": "node"
+        },
+        "definition": "label_values(kube_node_info, node)",
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "text": "talos-m920q",
+          "value": "talos-m920q"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "options": []
+      },
+      {
         "name": "interface",
         "label": "Interface",
         "type": "query",
@@ -7184,9 +7208,11 @@
         "allValue": ".*",
         "current": {
           "text": [
+            "eno1",
             "eno2"
           ],
           "value": [
+            "eno1",
             "eno2"
           ]
         },
@@ -7224,9 +7250,9 @@
           "expr": "changes(node_boot_time_seconds[5m]) > 0",
           "refId": "Anno",
           "interval": "",
-          "legendFormat": "Node rebooted"
+          "legendFormat": "{{instance}} rebooted"
         },
-        "titleFormat": "Node rebooted"
+        "titleFormat": "{{instance}} rebooted"
       }
     ]
   }
