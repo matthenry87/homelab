@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const font = readFileSync(join(here, 'barlow-subset.woff2')).toString('base64');
 
 const U=90,H=1330,y=u=>110+(12-u)*U;
-const slots=[[12,1,'Patch panel + ½U blank','12 ports, 10 loaded'],[11,1,'TP-Link TL-SG108PE','PoE on ports 1–4, gateway on port 8'],[10,1,'UniFi gateway','White cable to switch port 8'],[9,1,'Vented blank','Air gap'],[8,1,'Spare tray','For the third server'],[7,1,'Second Lenovo','Planned: talos-worker1, jack 6, port 6'],[6,1,'Lenovo M920q','talos-m920q, on jack 5 and port 5'],[5,1,'Vented blank','Air gap'],[4,2,'Vented shelf','Bricks for the switch and both Lenovos'],[2,1,'Open','Clearance for the PDU’s outlet cords'],[1,1,'PDU','The gateway’s wall adapter plugs in here']];
+const slots=[[12,1,'Patch panel + ½U blank','12 ports, 10 loaded'],[11,1,'TP-Link TL-SG108PE','PoE on ports 1–4, gateway on port 8'],[10,1,'UniFi gateway','White cable to switch port 8'],[9,1,'Vented blank','Air gap'],[8,1,'Spare tray','For the third server'],[7,1,'Second Lenovo','talos-worker1, on jack 6 and port 6'],[6,1,'Lenovo M920q','talos-m920q, on jack 5 and port 5'],[5,1,'Vented blank','Air gap'],[4,2,'Vented shelf','Bricks for the switch and both Lenovos'],[2,1,'Open','Clearance for the PDU’s outlet cords'],[1,1,'PDU','The gateway’s wall adapter plugs in here']];
 const R=(x,y,w,h,f,r=0,e='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${e}/>`,C=(x,y,r,f,e='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`,
 T=(x,y,s,t,f='#d9d9de',a='start')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${f}" text-anchor="${a}">${t}</text>`,
 N=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
