@@ -244,6 +244,7 @@ The drawings come from [`docs/rack/build.mjs`](docs/rack/build.mjs).
 | <img src="https://cdn.simpleicons.org/kubernetes/326CE5" width="18"> | [Headlamp](apps/headlamp/) `0.46.0` | Kubernetes UI, signed in with a service account token | `kubernetes.home` | `kubernetes` |
 | <img src="https://cdn.simpleicons.org/cloudflare/F38020" width="18"> | [cloudflared](apps/cloudflared/) `2026.11.1` | Outbound-only tunnel, 2 replicas | — | the tunnel itself |
 | <img src="https://cdn.simpleicons.org/tailscale/242424/FFFFFF" width="18"> | [Tailscale](apps/tailscale/) `v1.90.9` | Subnet router advertising `192.168.50.0/24` | — | tailnet only |
+| 🕒 | Ulanzi clock (AWTRIX NG) | Not in the cluster - the tunnel goes straight to its web UI | `192.168.50.171` | `clock` |
 | 📷 | [wyze-bridge](apps/wyze-bridge/) | Wyze cameras → RTSP and snapshots for HA | `:1984` / `:8554` | — |
 | ⚡ | [xcel-itron2mqtt](apps/xcel-itron/) `1.2.0` | Smart meter → MQTT, with a [watchdog](apps/xcel-itron/watchdog.yaml) | — | — |
 | 🔋 | [NUT](apps/nut/) `2.8.5` | Reads the UPS over USB; the Talos `nut-client` extension powers the node off on low battery, and an [exporter](apps/nut/exporter.yaml) feeds Grafana | `192.168.50.10:3493` | — |
