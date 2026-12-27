@@ -1,0 +1,47 @@
+# UniFi metrics for Grafana: internet speed, gateway and access point health, Wi-Fi airtime.
+#
+# Signs in to the gateway as `unpoller`, a local-only UniFi admin with View Only access, and
+# never writes. The password arrives as a SealedSecret.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: unpoller, namespace: monitoring}
+spec:
+  replicas: 1
+  # One poller at a time, so a rollout does not open a second session on the gateway.
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: unpoller}}
+  template:
+    metadata:
+      labels: {app: unpoller}
+      annotations:
+        k8s.grafana.com/scrape: "true"
+        k8s.grafana.com/job: unpoller
+        k8s.grafana.com/metrics.portName: metrics
+    spec:
+      securityContext:
+        runAsUser: 65534
+        runAsGroup: 65534
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: unpoller
+          image: ghcr.io/unpoller/unpoller:v5.12.0
+          env:
+            - {name: UP_UNIFI_DEFAULT_URL, value: "https://192.168.50.1"}
+            - {name: UP_UNIFI_DEFAULT_USER, valueFrom: {secretKeyRef: {name: unpoller-auth, key: username}}}
+            - {name: UP_UNIFI_DEFAULT_PASS, valueFrom: {secretKeyRef: {name: unpoller-auth, key: password}}}
+            # The gateway serves its own self-signed certificate.
+            - {name: UP_UNIFI_DEFAULT_VERIFY_SSL, value: "false"}
+            # Hashes client names and MACs, so the metrics store holds no device names.
+            - {name: UP_UNIFI_DEFAULT_HASH_PII, value: "true"}
+            - {name: UP_INFLUXDB_DISABLE, value: "true"}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+          ports: [{containerPort: 9130, name: metrics}]
+          # TCP, not HTTP: /metrics polls the gateway, so probing it would add load and
+          # restart the pod whenever the gateway is down.
+          readinessProbe: {tcpSocket: {port: 9130}, initialDelaySeconds: 5, periodSeconds: 20}
+          livenessProbe: {tcpSocket: {port: 9130}, initialDelaySeconds: 30, periodSeconds: 30}
+          resources: {requests: {cpu: 10m, memory: 48Mi}, limits: {memory: 192Mi}}
