@@ -129,6 +129,15 @@ public_apps = {
     origin_request = { origin_server_name = "grafana.matthenry87.com" }
   }
 
+  "clock" = {
+    # The Ulanzi clock: a device on the LAN, not a pod, so there is no Service for an
+    # HTTPRoute to target. Going through Traefik would need a hand-written EndpointSlice,
+    # which Argo CD excludes by default and would never apply. So cloudflared goes
+    # straight to it. The address must stay a DHCP reservation in UniFi.
+    service = "http://192.168.50.171"
+    comment = "AWTRIX clock UI (tunnel) - direct to the device"
+  }
+
   "kubernetes" = {
     # Headlamp. Its login is a cluster-admin service account token, so never set
     # `access = false` here: that token would be the only thing in front of the cluster.
