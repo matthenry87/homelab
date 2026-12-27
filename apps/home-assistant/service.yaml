@@ -9,7 +9,7 @@
 # HA can see the LAN's multicast and broadcast traffic directly, and none of it crosses the
 # pod network:
 #   zeroconf/mDNS -> cast (Chromecast), samsungtv, thread
-#   ssdp          -> asusrouter, upnp, dlna_dmr (+ their NOTIFY callbacks to HA's own IP)
+#   ssdp          -> upnp, dlna_dmr (+ their NOTIFY callbacks to HA's own IP)
 #   dhcp sniffing -> myq, reolink
 # go2rtc's local WebRTC path (UDP 8555, reachable from a LAN browser) and systemmonitor's
 # eno2 counters also depend on it. Moving HA to a pod IP would cost all of that to gain
