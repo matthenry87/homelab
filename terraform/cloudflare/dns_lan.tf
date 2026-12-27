@@ -1,8 +1,8 @@
 # LAN hostnames for the apps behind the Traefik Gateway.
 #
 # Traefik routes by Host, so reaching an app on the LAN needs a NAME, not an IP - there is
-# no longer one VIP per app to bookmark. The ASUS router has no local-DNS-record UI, so
-# these live in the public zone as DNS-only (unproxied) A records instead:
+# no longer one VIP per app to bookmark. These live in the public
+# zone as DNS-only (unproxied) A records rather than in the router's own DNS:
 #
 #   grafana.home.matthenry87.com  A  192.168.50.221   (the Traefik VIP)
 #
