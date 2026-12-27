@@ -42,6 +42,7 @@ spec:
             - {name: patched, mountPath: /smartbed-mqtt/Sleeptracker/requests/shared/defaultPayload.js, subPath: defaultPayload.js}
             - {name: patched, mountPath: /smartbed-mqtt/HomeAssistant/base/Entity.js, subPath: Entity.js}
             - {name: patched, mountPath: /smartbed-mqtt/Sleeptracker/sleeptracker.js, subPath: sleeptracker.js}
+            - {name: patched, mountPath: /smartbed-mqtt/Sleeptracker/requests/sendAdjustableBaseCommand.js, subPath: sendAdjustableBaseCommand.js}
       volumes:
         - {name: options, secret: {secretName: smartbed-options, defaultMode: 0440}}
         - {name: patch, configMap: {name: smartbed-mqtt-patch}}
