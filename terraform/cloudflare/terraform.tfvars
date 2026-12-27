@@ -128,6 +128,14 @@ public_apps = {
     comment        = "Grafana (tunnel)"
     origin_request = { origin_server_name = "grafana.matthenry87.com" }
   }
+
+  "kubernetes" = {
+    # Headlamp. Its login is a cluster-admin service account token, so never set
+    # `access = false` here: that token would be the only thing in front of the cluster.
+    service        = "https://traefik.traefik.svc.cluster.local"
+    comment        = "Headlamp, the Kubernetes UI (tunnel) - cluster admin"
+    origin_request = { origin_server_name = "kubernetes.matthenry87.com" }
+  }
 }
 
 # ---------------------------------------------------------------------------
@@ -142,4 +150,4 @@ public_apps = {
 # companion app and Google's fulfillment depend on. Those flip in a follow-up, once this
 # path is proven.
 lan_vip  = "192.168.50.221"
-lan_apps = ["argocd", "frigate", "grafana", "ha"]
+lan_apps = ["argocd", "frigate", "grafana", "ha", "kubernetes"]

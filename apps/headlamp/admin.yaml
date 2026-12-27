@@ -1,0 +1,36 @@
+# The account whose token is pasted into Headlamp's login page. It is cluster-admin, and
+# deliberately not the service account the Headlamp pod runs as.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: headlamp-admin
+  namespace: headlamp
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: headlamp-admin
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - kind: ServiceAccount
+    name: headlamp-admin
+    namespace: headlamp
+---
+# A token that never expires. There is no `data` here on purpose: the cluster's token
+# controller fills it in, so nothing secret is in git. Never commit the live object.
+#
+# Read:    kubectl -n headlamp get secret headlamp-admin-token -o jsonpath='{.data.token}' | base64 -d | pbcopy
+# Revoke:  kubectl -n headlamp delete secret headlamp-admin-token
+#          (Argo recreates it with a new token; the old one stops working)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: headlamp-admin-token
+  namespace: headlamp
+  annotations:
+    kubernetes.io/service-account.name: headlamp-admin
+type: kubernetes.io/service-account-token
