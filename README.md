@@ -195,24 +195,29 @@ cluster cannot be rebuilt.**
 
 ## The rack
 
-<img src="docs/rack/front.svg" width="100%" alt="Front view of the 10-inch rack. From the top: modem on the roof, patch panel, TP-Link TL-SG108PE switch, UniFi gateway, vented blank, spare tray, second Lenovo, Lenovo M920q, vented blank, shelf of power bricks, open space and the PDU. A CyberPower 850VA UPS stands beside it.">
+<img src="docs/rack/front.svg" width="100%" alt="Front view of the 10-inch rack. On the roof, a Raspberry Pi in a console case and a yellow mascot. Then from the top: patch panel, TP-Link TL-SG108PE switch joined to it by eight short patch cords, UniFi gateway, vented blank, spare tray, second Lenovo, Lenovo M920q, vented blank, shelf of power bricks, open space and the PDU. A CyberPower 850VA UPS stands beside it. On the wall above, marked as planned: the access point, a HackRF One with a dipole, and a Zigbee coordinator.">
 
-A 10-inch rack, drawn as 12U. The second Lenovo is `talos-worker1`. Patch panel
-jacks match switch ports: 1–4 are PoE for the access point and cameras, 5 and 6
-are the servers, and the gateway goes straight to port 8.
+A 10-inch rack, drawn as 12U. The second Lenovo is `talos-worker1`. Every switch
+port is patched to the jack with the same number: 1–4 are PoE for the access
+point, the Zigbee coordinator and cameras, 5 and 6 are the servers, and 8 is the
+gateway. 9 and 10 are spare.
+
+The wall mounts are planned, and not drawn to scale. The access point and the
+Zigbee coordinator both use 2.4 GHz, so they go at least a metre apart and clear
+of the metal rack.
 
 **Open a view to trace its cables:**
 
 <details>
 <summary><b>Power</b> — wall, UPS, PDU, then everything else</summary>
 <br>
-<img src="docs/rack/power.svg" width="560" alt="The wall feeds the UPS, and a UPS battery outlet feeds the PDU. The switch and both Lenovos run through bricks on the shelf. The gateway and modem adapters plug into the PDU.">
+<img src="docs/rack/power.svg" width="560" alt="The wall feeds the UPS, and a UPS battery outlet feeds the PDU. The PDU feeds the switch and both Lenovos through bricks on the shelf, and the gateway and modem through their own adapters.">
 </details>
 
 <details>
 <summary><b>Network</b> — modem, gateway, switch and patch panel</summary>
 <br>
-<img src="docs/rack/network.svg" width="560" alt="The modem feeds the gateway, which feeds switch port 8. House runs come in on jacks 1 to 4, the M920q on jack 5 and the second Lenovo on jack 6, each patched to the switch port with the same number.">
+<img src="docs/rack/network.svg" width="560" alt="The modem feeds the gateway, which plugs into the back of patch panel jack 8. The M920q is on jack 5 and the second Lenovo on jack 6. Jacks 1 to 4 carry PoE to the access point, the Zigbee coordinator and cameras. Eight patch cords join each jack to the switch port with the same number.">
 </details>
 
 <details>
