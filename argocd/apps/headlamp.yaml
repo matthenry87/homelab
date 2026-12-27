@@ -1,0 +1,41 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: headlamp, namespace: argocd}
+spec:
+  project: default
+  # Chart from upstream; the route and the admin login account from this repo.
+  sources:
+    - repoURL: https://kubernetes-sigs.github.io/headlamp/
+      chart: headlamp
+      # 0.47.0 was 5 days old when this was written, inside the two-week rule.
+      targetRevision: 0.46.0
+      helm:
+        releaseName: headlamp
+        valuesObject:
+          # The chart defaults to binding the POD's service account to cluster-admin. It
+          # does not need it: every request carries the token pasted at the login page
+          # (apps/headlamp/admin.yaml), so the pod itself gets no permissions.
+          clusterRoleBinding: {create: false}
+          config:
+            oidc: {secret: {create: false}}
+          # Meets the `restricted` Pod Security profile that ns headlamp enforces.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 100
+            runAsGroup: 101
+            privileged: false
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+          resources:
+            requests: {cpu: 10m, memory: 64Mi}
+            limits: {memory: 256Mi}
+    - repoURL: git@github.com:matthenry87/homelab.git
+      targetRevision: main
+      path: apps/headlamp
+  destination: {server: https://kubernetes.default.svc, namespace: headlamp}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    # ns headlamp is owned by apps/namespaces/home.yaml and may not exist yet on the first
+    # sync; see argocd/apps/traefik.yaml for why a sync wave does not cover that.
+    retry: {limit: 10, backoff: {duration: 15s, factor: 2, maxDuration: 3m}}

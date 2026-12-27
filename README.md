@@ -117,7 +117,7 @@ flowchart LR
     gh -->|"squash merge"| main(("main"))
     main --> argo["Argo CD<br/>root app-of-apps"]
     main --> tf["Actions<br/>terraform apply"]
-    argo -->|"sync · prune · selfHeal"| node["talos-m920q<br/>28 Applications"]
+    argo -->|"sync · prune · selfHeal"| node["talos-m920q<br/>29 Applications"]
     tf -->|"Cloudflare API"| edge["DNS · tunnel ingress · Access"]
     edge -.->|"cloudflared"| node
     main -.->|"talosctl apply-config<br/>by hand"| node
@@ -156,7 +156,7 @@ talosctl upgrade --image <the image in talos/patches/02-install.yaml>
 The app-of-apps is applied once, when building the cluster from scratch:
 
 ```sh
-kubectl apply -f argocd/root.yaml   # pulls in the other 28 Applications
+kubectl apply -f argocd/root.yaml   # pulls in the other 29 Applications
 ```
 
 Argo CD reads this repository over SSH with a read-only deploy key, so a public
@@ -241,6 +241,7 @@ The drawings come from [`docs/rack/build.mjs`](docs/rack/build.mjs).
 | <img src="https://cdn.simpleicons.org/traefikproxy/24A1C1" width="18"> | [Traefik](apps/traefik/) `v3.7.19` | Gateway API controller - every web app on one VIP, routed by Host | `192.168.50.221` → `*.home` | the tunnel's origin |
 | <img src="https://cdn.simpleicons.org/letsencrypt/003A70/FFFFFF" width="18"> | [cert-manager](argocd/apps/cert-manager.yaml) `v1.21.3` | Let's Encrypt wildcard via Cloudflare DNS-01 | — | — |
 | <img src="https://cdn.simpleicons.org/argo/EF7B4D" width="18"> | [Argo CD](apps/argocd/) `10.18.0` | Reconciles everything in this repo | `argocd.home` | `argocd` |
+| <img src="https://cdn.simpleicons.org/kubernetes/326CE5" width="18"> | [Headlamp](apps/headlamp/) `0.46.0` | Kubernetes UI, signed in with a service account token | `kubernetes.home` | `kubernetes` |
 | <img src="https://cdn.simpleicons.org/cloudflare/F38020" width="18"> | [cloudflared](apps/cloudflared/) `2026.11.1` | Outbound-only tunnel, 2 replicas | — | the tunnel itself |
 | <img src="https://cdn.simpleicons.org/tailscale/242424/FFFFFF" width="18"> | [Tailscale](apps/tailscale/) `v1.90.9` | Subnet router advertising `192.168.50.0/24` | — | tailnet only |
 | 📷 | [wyze-bridge](apps/wyze-bridge/) | Wyze cameras → RTSP and snapshots for HA | `:1984` / `:8554` | — |
@@ -283,7 +284,7 @@ talos/            Image Factory schematic, config patches, gen.sh
   patches-worker/ what differs for a worker node
 argocd/
   root.yaml       the app-of-apps, applied once by hand at bootstrap
-  apps/           28 Applications — Helm charts and the paths below
+  apps/           29 Applications — Helm charts and the paths below
 apps/             one directory per workload, kustomize + SealedSecrets
 docs/rack/        the rack drawings and the script that generates them
 terraform/

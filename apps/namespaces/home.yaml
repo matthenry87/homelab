@@ -45,3 +45,11 @@ metadata:
   name: traefik
   labels:
     pod-security.kubernetes.io/enforce: restricted
+---
+# Owned here rather than with CreateNamespace=true so that it carries the PSA label.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: headlamp
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
