@@ -4,16 +4,16 @@
 
 # homelab
 
-**A single Lenovo ThinkCentre, running the house.**
+**Two Lenovo ThinkCentres, running the house.**
 
-One repository, three reconcilers — Talos owns the node, Argo CD owns everything
+One repository, three reconcilers — Talos owns the nodes, Argo CD owns everything
 inside the cluster, Terraform owns everything at the edge.
 Whatever is not committed here does not survive.
 
 <br/>
 
 [![Talos Linux](https://img.shields.io/badge/Talos_Linux-v1.14.6-FF7300?style=for-the-badge&logo=talos&logoColor=white)](talos/)
-[![Kubernetes](https://img.shields.io/badge/Kubernetes-single_node-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)](talos/patches/)
+[![Kubernetes](https://img.shields.io/badge/Kubernetes-two_nodes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)](talos/patches/)
 [![Argo CD](https://img.shields.io/badge/Argo_CD-10.18.0-EF7B4D?style=for-the-badge&logo=argo&logoColor=white)](argocd/)
 [![Helm](https://img.shields.io/badge/Helm-charts_pinned-0F1689?style=for-the-badge&logo=helm&logoColor=white)](argocd/apps/)
 [![Sealed Secrets](https://img.shields.io/badge/Sealed_Secrets-2.22.0-0075A8?style=for-the-badge)](AGENTS.md#this-repo-is-public)
@@ -28,7 +28,7 @@ Whatever is not committed here does not survive.
 
 <br/>
 
-**1** node · **28** Argo CD Applications · **28** scrape jobs / **37** targets · **118k** active series · **3** months retention
+**2** nodes · **29** Argo CD Applications · **28** scrape jobs / **42** targets · **118k** active series · **3** months retention
 
 </div>
 
@@ -117,7 +117,7 @@ flowchart LR
     gh -->|"squash merge"| main(("main"))
     main --> argo["Argo CD<br/>root app-of-apps"]
     main --> tf["Actions<br/>terraform apply"]
-    argo -->|"sync · prune · selfHeal"| node["talos-m920q<br/>29 Applications"]
+    argo -->|"sync · prune · selfHeal"| node["talos-m920q + talos-worker1<br/>29 Applications"]
     tf -->|"Cloudflare API"| edge["DNS · tunnel ingress · Access"]
     edge -.->|"cloudflared"| node
     main -.->|"talosctl apply-config<br/>by hand"| node
@@ -134,7 +134,7 @@ Three layers, three owners, and the same rule enforced three different ways:
   list rather than merging into it, which makes the Zero Trust dashboard
   effectively read-only for this tunnel: a hostname added by clicking is gone
   at the next merge.
-- **Talos**, for the node. [`talos/gen.sh`](talos/gen.sh) renders the machine
+- **Talos**, for the nodes. [`talos/gen.sh`](talos/gen.sh) renders the machine
   config from [`talos/patches/`](talos/patches/) every time, so the rendered
   output is disposable and an edit to it does not survive the next run.
 
@@ -149,8 +149,9 @@ time it changes, and a change to the extensions also needs an upgrade to the new
 Image Factory installer, which reboots the node:
 
 ```sh
-talosctl apply-config -f talos/controlplane.yaml
-talosctl upgrade --image <the image in talos/patches/02-install.yaml>
+talosctl apply-config -n 192.168.50.10 -f talos/controlplane.yaml
+talosctl apply-config -n 192.168.50.11 -f talos/worker.yaml
+talosctl upgrade -n <node> --image <the image in talos/patches/02-install.yaml>
 ```
 
 The app-of-apps is applied once, when building the cluster from scratch:
@@ -166,18 +167,19 @@ repo and a private cluster are not in tension.
 purpose: it defines the roles CI assumes, so CI must not be in a position to
 grant itself more.
 
-## The machine
+## The machines
 
 | | |
 | --- | --- |
-| Hardware | Lenovo ThinkCentre M920q · i5-8500T · 16 GB RAM · 256 GB NVMe |
+| Hardware | Two Lenovo ThinkCentre M920q, each i5-8500T · 16 GB RAM · 256 GB NVMe |
 | OS | Talos Linux **v1.14.6** — immutable, API-managed, no shell |
-| Node | `talos-m920q` at `192.168.50.10`, context `admin@home` |
+| Control plane | `talos-m920q` at `192.168.50.10`, context `admin@home`. Also runs workloads, including everything with a local volume |
+| Worker | `talos-worker1` at `192.168.50.11`. More capacity, not failover: the API, etcd and the local volumes are all on `talos-m920q` |
 | Extensions | [Image Factory](talos/schematic.yaml) schematic: `i915`, `intel-ucode`, `mei`, `nut-client` |
 | Acceleration | iGPU at `/dev/dri/renderD128`, advertised as `gpu.intel.com/i915` and used by Frigate for OpenVINO detection |
 | Storage | `local-path` on `/var/mnt/local`, the default StorageClass |
 | LoadBalancer | MetalLB in pure L2, pool [`192.168.50.220-227`](apps/metallb-config/pool.yaml) |
-| Network | UniFi Cloud Gateway Ultra and U6+ access point, TP-Link TL-SG108PE PoE switch. The gateway hands out `.50`–`.199` and reserves `.10` for the node |
+| Network | UniFi Cloud Gateway Ultra and U6+ access point, TP-Link TL-SG108PE PoE switch. The gateway hands out `.50`–`.199` and reserves `.10` and `.11` for the nodes |
 | Power | CyberPower CP850PFCLCD UPS, read over USB by [`apps/nut/`](apps/nut/) |
 
 Machine config is generated, never hand-edited: [`talos/gen.sh`](talos/gen.sh)
@@ -195,10 +197,9 @@ cluster cannot be rebuilt.**
 
 <img src="docs/rack/front.svg" width="100%" alt="Front view of the 10-inch rack. From the top: modem on the roof, patch panel, TP-Link TL-SG108PE switch, UniFi gateway, vented blank, spare tray, second Lenovo, Lenovo M920q, vented blank, shelf of power bricks, open space and the PDU. A CyberPower 850VA UPS stands beside it.">
 
-A 10-inch rack, drawn as 12U. The second Lenovo is planned rather than running,
-so the cluster is still one node. Patch panel jacks match switch ports: 1–4 are
-PoE for the access point and cameras, 5 and 6 are the servers, and the gateway
-goes straight to port 8.
+A 10-inch rack, drawn as 12U. The second Lenovo is `talos-worker1`. Patch panel
+jacks match switch ports: 1–4 are PoE for the access point and cameras, 5 and 6
+are the servers, and the gateway goes straight to port 8.
 
 **Open a view to trace its cables:**
 
@@ -221,7 +222,7 @@ goes straight to port 8.
 
 The M920q reads the UPS over USB through [`apps/nut/`](apps/nut/) and powers off
 at 30% charge or 15 minutes of runtime, whichever comes first. The second Lenovo
-will read the same status over the network. The switch has to be on battery too,
+reads the same status over the network. The switch has to be on battery too,
 or that node never hears about the outage.
 </details>
 
@@ -350,12 +351,11 @@ README: **[cloudflare](terraform/cloudflare/README.md)** ·
 
 **Cluster**
 
-- [ ] A second Lenovo as a worker, `talos-worker1`. Its config is ready; installing
-      it wipes its NVMe.
 - [ ] A third node, and then real etcd quorum across all three. Note before any
       etcd peer joins: `cluster.etcd.advertisedSubnets` is unset, so the member currently
       advertises its *Tailscale* address as its peer URL — harmless with no
-      peers, not harmless with one.
+      peers, not harmless with one. [AGENTS.md](AGENTS.md) has the order to
+      fix it in.
 
 **Home**
 
@@ -367,5 +367,5 @@ README: **[cloudflare](terraform/cloudflare/README.md)** ·
 
 <div align="center">
 <br/>
-<sub>One node, three reconcilers, and a git log that explains why.</sub>
+<sub>Two nodes, three reconcilers, and a git log that explains why.</sub>
 </div>
