@@ -641,7 +641,7 @@
     },
     {
       "type": "row",
-      "title": "WAN — the line, the edge, and what answers",
+      "title": "UniFi — the internet line, the gateway and the Wi-Fi",
       "id": 9,
       "collapsed": false,
       "gridPos": {
@@ -654,6 +654,1410 @@
     },
     {
       "id": 10,
+      "type": "stat",
+      "title": "DOWNLOAD",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sum(unpoller_device_wan_receive_rate_bytes) * 8",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#22D3EE"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bps",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 26,
+          "titleSize": 13
+        }
+      },
+      "description": "Current download through the gateway, whole house.",
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 0,
+        "y": 5
+      }
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "UPLOAD",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sum(unpoller_device_wan_transmit_rate_bytes) * 8",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#8B7CFF"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bps",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 26,
+          "titleSize": 13
+        }
+      },
+      "description": "Current upload through the gateway, whole house.",
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 3,
+        "y": 5
+      }
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "LATENCY",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(unpoller_device_wan_latency_seconds)",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#34D399",
+                "value": null
+              },
+              {
+                "color": "#FBBF24",
+                "value": 0.05
+              },
+              {
+                "color": "#F87171",
+                "value": 0.15
+              }
+            ]
+          },
+          "unit": "s",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 26,
+          "titleSize": 13
+        }
+      },
+      "description": "The gateway's own measurement of the internet line.",
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 6,
+        "y": 5
+      }
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "ONLINE FOR",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(unpoller_device_wan_uptime_stats_uptime_seconds)",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#60A5FA"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 26,
+          "titleSize": 13
+        }
+      },
+      "description": "Time since the gateway last lost its internet connection.",
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 9,
+        "y": 5
+      }
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "WI-FI DEVICES",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sum(unpoller_topology_connections_by_band)",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 26,
+          "titleSize": 13
+        }
+      },
+      "description": "Devices connected to the access point now.",
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 12,
+        "y": 5
+      }
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "2.4 GHZ AIRTIME",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(unpoller_device_radio_channel_utilization_total_ratio{band=\"2.4\"})",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#34D399",
+                "value": null
+              },
+              {
+                "color": "#FBBF24",
+                "value": 0.5
+              },
+              {
+                "color": "#FB923C",
+                "value": 0.7
+              },
+              {
+                "color": "#F87171",
+                "value": 0.85
+              }
+            ]
+          },
+          "unit": "percentunit",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 26,
+          "titleSize": 13
+        }
+      },
+      "description": "Share of time this Wi-Fi channel is busy, including neighbours' networks and other interference. Above about 70% expect slower, less reliable Wi-Fi.",
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 15,
+        "y": 5
+      }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "5 GHZ AIRTIME",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(unpoller_device_radio_channel_utilization_total_ratio{band=\"5\"})",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#34D399",
+                "value": null
+              },
+              {
+                "color": "#FBBF24",
+                "value": 0.5
+              },
+              {
+                "color": "#FB923C",
+                "value": 0.7
+              },
+              {
+                "color": "#F87171",
+                "value": 0.85
+              }
+            ]
+          },
+          "unit": "percentunit",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 26,
+          "titleSize": 13
+        }
+      },
+      "description": "Share of time this Wi-Fi channel is busy, including neighbours' networks and other interference. Above about 70% expect slower, less reliable Wi-Fi.",
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 18,
+        "y": 5
+      }
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "GATEWAY TEMP",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(unpoller_device_temperature_celsius{temp_type=\"cpu\"}) * 9 / 5 + 32",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#34D399",
+                "value": null
+              },
+              {
+                "color": "#FBBF24",
+                "value": 167
+              },
+              {
+                "color": "#F87171",
+                "value": 194
+              }
+            ]
+          },
+          "unit": "fahrenheit",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 26,
+          "titleSize": 13
+        }
+      },
+      "description": "Gateway CPU temperature.",
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 21,
+        "y": 5
+      }
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "Internet speed",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(unpoller_device_wan_receive_bytes_total[$__rate_interval])) * 8",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "download"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(unpoller_device_wan_transmit_bytes_total[$__rate_interval])) * 8",
+          "refId": "B",
+          "range": true,
+          "instant": false,
+          "legendFormat": "upload"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bps",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 22,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "download"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#22D3EE"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "upload"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8B7CFF"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "description": "Traffic in use, not the speed the line is capable of.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 9
+      }
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "Internet latency by target",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max by (target) (unpoller_device_wan_monitor_latency_average_seconds{monitor_type=\"icmp\"})",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{target}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "description": "Pings sent by the gateway. One target rising alone is that service; all of them rising together is the line.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 9
+      }
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "Wi-Fi airtime",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max by (band) (unpoller_device_radio_channel_utilization_total_ratio)",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{band}} GHz"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "2.4 GHz.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FBBF24"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "5 GHz.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#22D3EE"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "description": "Share of time this Wi-Fi channel is busy, including neighbours' networks and other interference. Above about 70% expect slower, less reliable Wi-Fi.",
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 0,
+        "y": 17
+      }
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Wi-Fi devices by band",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sum(unpoller_topology_connections_by_band{band=\"ng\"})",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "2.4 GHz"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sum(unpoller_topology_connections_by_band{band=\"na\"})",
+          "refId": "B",
+          "range": true,
+          "instant": false,
+          "legendFormat": "5 GHz"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 35,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "2.4 GHz.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FBBF24"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "5 GHz.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#22D3EE"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 6,
+        "y": 17
+      }
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "Wi-Fi traffic by band",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sum by (band) (rate(unpoller_device_vap_transmit_bytes_total[$__rate_interval])) * 8",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{band}} GHz to devices"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "sum by (band) (rate(unpoller_device_vap_receive_bytes_total[$__rate_interval])) * 8",
+          "refId": "B",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{band}} GHz from devices"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bps",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "2.4 GHz.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FBBF24"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "5 GHz.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#22D3EE"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*from devices"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 12,
+        "y": 17
+      }
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "Gateway and access point load",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max by (name) (unpoller_device_cpu_utilization_ratio)",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{name}} CPU"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max by (name) (unpoller_device_memory_utilization_ratio)",
+          "refId": "B",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{name}} memory"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 5,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* memory"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 18,
+        "y": 17
+      }
+    },
+    {
+      "type": "row",
+      "title": "WAN — the line, the edge, and what answers",
+      "id": 24,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 25
+      },
+      "panels": []
+    },
+    {
+      "id": 25,
       "type": "geomap",
       "title": "Cloudflare edge POPs holding this tunnel",
       "datasource": {
@@ -780,11 +2184,11 @@
         "h": 10,
         "w": 9,
         "x": 0,
-        "y": 5
+        "y": 26
       }
     },
     {
-      "id": 11,
+      "id": 26,
       "type": "bargauge",
       "title": "Connections per POP",
       "datasource": {
@@ -852,11 +2256,11 @@
         "h": 10,
         "w": 4,
         "x": 9,
-        "y": 5
+        "y": 26
       }
     },
     {
-      "id": 12,
+      "id": 27,
       "type": "timeseries",
       "title": "Probe latency",
       "datasource": {
@@ -958,11 +2362,11 @@
         "h": 10,
         "w": 11,
         "x": 13,
-        "y": 5
+        "y": 26
       }
     },
     {
-      "id": 13,
+      "id": 28,
       "type": "state-timeline",
       "title": "Reachability",
       "datasource": {
@@ -1053,11 +2457,11 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 15
+        "y": 36
       }
     },
     {
-      "id": 14,
+      "id": 29,
       "type": "timeseries",
       "title": "DNS resolver response time",
       "datasource": {
@@ -1147,11 +2551,11 @@
         "h": 8,
         "w": 6,
         "x": 12,
-        "y": 15
+        "y": 36
       }
     },
     {
-      "id": 15,
+      "id": 30,
       "type": "bargauge",
       "title": "TLS certificate lifetime left",
       "datasource": {
@@ -1228,24 +2632,24 @@
         "h": 8,
         "w": 6,
         "x": 18,
-        "y": 15
+        "y": 36
       }
     },
     {
       "type": "row",
       "title": "Cloudflare edge — what the internet asked for",
-      "id": 16,
+      "id": 31,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 23
+        "y": 44
       },
       "panels": []
     },
     {
-      "id": 17,
+      "id": 32,
       "type": "timeseries",
       "title": "Edge requests and bandwidth",
       "datasource": {
@@ -1385,11 +2789,11 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 24
+        "y": 45
       }
     },
     {
-      "id": 18,
+      "id": 33,
       "type": "bargauge",
       "title": "Requests by hostname",
       "datasource": {
@@ -1457,11 +2861,11 @@
         "h": 8,
         "w": 6,
         "x": 12,
-        "y": 24
+        "y": 45
       }
     },
     {
-      "id": 19,
+      "id": 34,
       "type": "piechart",
       "title": "Cache disposition",
       "datasource": {
@@ -1537,11 +2941,11 @@
         "h": 8,
         "w": 6,
         "x": 18,
-        "y": 24
+        "y": 45
       }
     },
     {
-      "id": 20,
+      "id": 35,
       "type": "bargauge",
       "title": "Requests by status code",
       "datasource": {
@@ -1609,11 +3013,11 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 32
+        "y": 53
       }
     },
     {
-      "id": 21,
+      "id": 36,
       "type": "bargauge",
       "title": "Requests by country",
       "datasource": {
@@ -1681,11 +3085,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 32
+        "y": 53
       }
     },
     {
-      "id": 22,
+      "id": 37,
       "type": "bargauge",
       "title": "Last 24 hours",
       "datasource": {
@@ -1777,24 +3181,24 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 32
+        "y": 53
       }
     },
     {
       "type": "row",
       "title": "Cloudflare tunnel — the only way in from the internet",
-      "id": 23,
+      "id": 38,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 39
+        "y": 60
       },
       "panels": []
     },
     {
-      "id": 24,
+      "id": 39,
       "type": "timeseries",
       "title": "Requests per second, by connector",
       "datasource": {
@@ -1883,11 +3287,11 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 40
+        "y": 61
       }
     },
     {
-      "id": 25,
+      "id": 40,
       "type": "timeseries",
       "title": "Responses by status code",
       "datasource": {
@@ -2037,11 +3441,11 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 40
+        "y": 61
       }
     },
     {
-      "id": 26,
+      "id": 41,
       "type": "heatmap",
       "title": "Origin connect latency",
       "datasource": {
@@ -2122,11 +3526,11 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 40
+        "y": 61
       }
     },
     {
-      "id": 27,
+      "id": 42,
       "type": "table",
       "title": "Edge connections",
       "datasource": {
@@ -2222,11 +3626,11 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 48
+        "y": 69
       }
     },
     {
-      "id": 28,
+      "id": 43,
       "type": "timeseries",
       "title": "Active sessions",
       "datasource": {
@@ -2357,11 +3761,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 48
+        "y": 69
       }
     },
     {
-      "id": 29,
+      "id": 44,
       "type": "timeseries",
       "title": "Errors and retries",
       "datasource": {
@@ -2520,24 +3924,24 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 48
+        "y": 69
       }
     },
     {
       "type": "row",
       "title": "Host interface — $interface",
-      "id": 30,
+      "id": 45,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 55
+        "y": 76
       },
       "panels": []
     },
     {
-      "id": 31,
+      "id": 46,
       "type": "timeseries",
       "title": "Throughput",
       "datasource": {
@@ -2669,11 +4073,11 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 56
+        "y": 77
       }
     },
     {
-      "id": 32,
+      "id": 47,
       "type": "timeseries",
       "title": "Packets per second",
       "datasource": {
@@ -2805,11 +4209,11 @@
         "h": 8,
         "w": 6,
         "x": 12,
-        "y": 56
+        "y": 77
       }
     },
     {
-      "id": 33,
+      "id": 48,
       "type": "timeseries",
       "title": "Errors and drops",
       "datasource": {
@@ -2965,11 +4369,11 @@
         "h": 8,
         "w": 6,
         "x": 18,
-        "y": 56
+        "y": 77
       }
     },
     {
-      "id": 34,
+      "id": 49,
       "type": "gauge",
       "title": "Conntrack table",
       "datasource": {
@@ -3047,11 +4451,11 @@
         "h": 7,
         "w": 4,
         "x": 0,
-        "y": 64
+        "y": 85
       }
     },
     {
-      "id": 35,
+      "id": 50,
       "type": "stat",
       "title": "Link flaps (24h)",
       "datasource": {
@@ -3125,11 +4529,11 @@
         "h": 7,
         "w": 4,
         "x": 4,
-        "y": 64
+        "y": 85
       }
     },
     {
-      "id": 36,
+      "id": 51,
       "type": "bargauge",
       "title": "ARP neighbours",
       "datasource": {
@@ -3196,11 +4600,11 @@
         "h": 7,
         "w": 4,
         "x": 8,
-        "y": 64
+        "y": 85
       }
     },
     {
-      "id": 37,
+      "id": 52,
       "type": "timeseries",
       "title": "Softnet backlog",
       "datasource": {
@@ -3332,11 +4736,11 @@
         "h": 7,
         "w": 6,
         "x": 12,
-        "y": 64
+        "y": 85
       }
     },
     {
-      "id": 38,
+      "id": 53,
       "type": "table",
       "title": "Interfaces",
       "datasource": {
@@ -3553,24 +4957,24 @@
         "h": 7,
         "w": 6,
         "x": 18,
-        "y": 64
+        "y": 85
       }
     },
     {
       "type": "row",
       "title": "Sockets and TCP health",
-      "id": 39,
+      "id": 54,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 71
+        "y": 92
       },
       "panels": []
     },
     {
-      "id": 40,
+      "id": 55,
       "type": "timeseries",
       "title": "Connection states",
       "datasource": {
@@ -3728,11 +5132,11 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 72
+        "y": 93
       }
     },
     {
-      "id": 41,
+      "id": 56,
       "type": "timeseries",
       "title": "Retransmission rate",
       "datasource": {
@@ -3867,11 +5271,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 72
+        "y": 93
       }
     },
     {
-      "id": 42,
+      "id": 57,
       "type": "timeseries",
       "title": "Accept queue drops",
       "datasource": {
@@ -4030,11 +5434,11 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 72
+        "y": 93
       }
     },
     {
-      "id": 43,
+      "id": 58,
       "type": "timeseries",
       "title": "UDP errors",
       "datasource": {
@@ -4205,11 +5609,11 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 79
+        "y": 100
       }
     },
     {
-      "id": 44,
+      "id": 59,
       "type": "bargauge",
       "title": "Socket inventory",
       "datasource": {
@@ -4324,11 +5728,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 79
+        "y": 100
       }
     },
     {
-      "id": 45,
+      "id": 60,
       "type": "timeseries",
       "title": "Socket memory",
       "datasource": {
@@ -4460,24 +5864,24 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 79
+        "y": 100
       }
     },
     {
       "type": "row",
       "title": "DNS — CoreDNS, and what it is being asked",
-      "id": 46,
+      "id": 61,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 86
+        "y": 107
       },
       "panels": []
     },
     {
-      "id": 47,
+      "id": 62,
       "type": "timeseries",
       "title": "Queries by type",
       "datasource": {
@@ -4566,11 +5970,11 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 87
+        "y": 108
       }
     },
     {
-      "id": 48,
+      "id": 63,
       "type": "timeseries",
       "title": "Answers by result",
       "datasource": {
@@ -4705,11 +6109,11 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 87
+        "y": 108
       }
     },
     {
-      "id": 49,
+      "id": 64,
       "type": "heatmap",
       "title": "Query latency",
       "datasource": {
@@ -4790,11 +6194,11 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 87
+        "y": 108
       }
     },
     {
-      "id": 50,
+      "id": 65,
       "type": "gauge",
       "title": "Cache hit rate",
       "datasource": {
@@ -4864,11 +6268,11 @@
         "h": 7,
         "w": 4,
         "x": 0,
-        "y": 95
+        "y": 116
       }
     },
     {
-      "id": 51,
+      "id": 66,
       "type": "stat",
       "title": "Cached entries",
       "datasource": {
@@ -4935,11 +6339,11 @@
         "h": 7,
         "w": 4,
         "x": 4,
-        "y": 95
+        "y": 116
       }
     },
     {
-      "id": 52,
+      "id": 67,
       "type": "timeseries",
       "title": "Upstream forwarding",
       "datasource": {
@@ -5071,11 +6475,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 95
+        "y": 116
       }
     },
     {
-      "id": 53,
+      "id": 68,
       "type": "timeseries",
       "title": "Upstream answers",
       "datasource": {
@@ -5195,24 +6599,24 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 95
+        "y": 116
       }
     },
     {
       "type": "row",
       "title": "Cluster network and service exposure",
-      "id": 54,
+      "id": 69,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 102
+        "y": 123
       },
       "panels": []
     },
     {
-      "id": 55,
+      "id": 70,
       "type": "timeseries",
       "title": "Pod traffic (top 10 by receive)",
       "datasource": {
@@ -5301,11 +6705,11 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 103
+        "y": 124
       }
     },
     {
-      "id": 56,
+      "id": 71,
       "type": "timeseries",
       "title": "Overlay and tunnel interfaces",
       "datasource": {
@@ -5406,11 +6810,11 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 103
+        "y": 124
       }
     },
     {
-      "id": 57,
+      "id": 72,
       "type": "gauge",
       "title": "MetalLB pool in use",
       "datasource": {
@@ -5483,16 +6887,16 @@
           "valueSize": 26
         }
       },
-      "description": "LoadBalancer IPs handed out from 192.168.50.220-227. The pool stops at .227 rather than .229 because a Wyze camera still holds .228 on an old DHCP lease.",
+      "description": "LoadBalancer IPs handed out from 192.168.50.220-227.",
       "gridPos": {
         "h": 7,
         "w": 5,
         "x": 0,
-        "y": 111
+        "y": 132
       }
     },
     {
-      "id": 58,
+      "id": 73,
       "type": "table",
       "title": "Advertised services",
       "datasource": {
@@ -5591,11 +6995,11 @@
         "h": 7,
         "w": 7,
         "x": 5,
-        "y": 111
+        "y": 132
       }
     },
     {
-      "id": 59,
+      "id": 74,
       "type": "timeseries",
       "title": "Layer 2 ARP activity",
       "datasource": {
@@ -5754,7 +7158,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 111
+        "y": 132
       }
     }
   ],

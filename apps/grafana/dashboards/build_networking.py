@@ -89,6 +89,75 @@ L.add([
                "several search suffixes and miss on most of them."), 3, 4),
 ])
 
+# ─────────────────────── UNIFI ───────────────────────
+# From apps/unpoller/, which refreshes once a minute: anything shorter is averaged away.
+# receive/transmit are from the device's own point of view, so they mean download/upload on
+# the gateway's WAN port, but the reverse on the access point.
+UP = "unpoller_"
+WAN_DOWN, WAN_UP = f"{UP}device_wan_receive", f"{UP}device_wan_transmit"
+AIRTIME = f"{UP}device_radio_channel_utilization_total_ratio"
+BANDS = [ovr_regex("2.4 GHz.*", {"color": fixed(AMBER)}), ovr_regex("5 GHz.*", {"color": fixed(CYAN)})]
+airtime_thr = THR((GREEN, None), (AMBER, 0.5), (ORANGE, 0.7), (RED, 0.85))
+AIRTIME_DESC = ("Share of time this Wi-Fi channel is busy, including neighbours' networks and "
+                "other interference. Above about 70% expect slower, less reliable Wi-Fi.")
+
+L.row("UniFi — the internet line, the gateway and the Wi-Fi")
+L.add([
+    (stat("DOWNLOAD", [(f"sum({WAN_DOWN}_rate_bytes) * 8", "")], unit="bps", decimals=1,
+          color=fixed(CYAN), textsize=26, desc="Current download through the gateway, whole house."), 3, 4),
+    (stat("UPLOAD", [(f"sum({WAN_UP}_rate_bytes) * 8", "")], unit="bps", decimals=1,
+          color=fixed(VIOLET), textsize=26, desc="Current upload through the gateway, whole house."), 3, 4),
+    (stat("LATENCY", [(f"max({UP}device_wan_latency_seconds)", "")], unit="s", decimals=0,
+          color={"mode": "thresholds"}, textsize=26,
+          thresholds=THR((GREEN, None), (AMBER, 0.05), (RED, 0.15)),
+          desc="The gateway's own measurement of the internet line."), 3, 4),
+    (stat("ONLINE FOR", [(f"max({UP}device_wan_uptime_stats_uptime_seconds)", "")], unit="s", decimals=1,
+          graph="none", color=fixed(BLUE), textsize=26,
+          desc="Time since the gateway last lost its internet connection."), 3, 4),
+    (stat("WI-FI DEVICES", [(f"sum({UP}topology_connections_by_band)", "")], decimals=0,
+          color=fixed(TEAL), textsize=26, desc="Devices connected to the access point now."), 3, 4),
+    (stat("2.4 GHZ AIRTIME", [(f'max({AIRTIME}{{band="2.4"}})', "")], unit="percentunit", decimals=0,
+          color={"mode": "thresholds"}, thresholds=airtime_thr, textsize=26, desc=AIRTIME_DESC), 3, 4),
+    (stat("5 GHZ AIRTIME", [(f'max({AIRTIME}{{band="5"}})', "")], unit="percentunit", decimals=0,
+          color={"mode": "thresholds"}, thresholds=airtime_thr, textsize=26, desc=AIRTIME_DESC), 3, 4),
+    (stat("GATEWAY TEMP", [(f'max({UP}device_temperature_celsius{{temp_type="cpu"}}) * 9 / 5 + 32', "")],
+          unit="fahrenheit", decimals=0, color={"mode": "thresholds"}, textsize=26,
+          thresholds=THR((GREEN, None), (AMBER, 167), (RED, 194)), desc="Gateway CPU temperature."), 3, 4),
+])
+L.add([
+    (ts("Internet speed", [
+        (f"sum(rate({WAN_DOWN}_bytes_total[{RI}])) * 8", "download"),
+        (f"sum(rate({WAN_UP}_bytes_total[{RI}])) * 8", "upload")],
+        unit="bps", minv=0, fill=22, legend="table", calcs=["mean", "max"],
+        overrides=[ovr_name("download", {"color": fixed(CYAN)}), ovr_name("upload", {"color": fixed(VIOLET)})],
+        desc="Traffic in use, not the speed the line is capable of."), 12, 8),
+    (ts("Internet latency by target", [
+        (f'max by (target) ({UP}device_wan_monitor_latency_average_seconds{{monitor_type="icmp"}})', "{{target}}")],
+        unit="s", minv=0, fill=8, legend="table", calcs=["mean", "max"],
+        desc="Pings sent by the gateway. One target rising alone is that service; all of them "
+             "rising together is the line."), 12, 8),
+])
+L.add([
+    (ts("Wi-Fi airtime", [(f"max by (band) ({AIRTIME})", "{{band}} GHz")],
+        unit="percentunit", minv=0, maxv=1, fill=15, overrides=BANDS, desc=AIRTIME_DESC), 6, 8),
+    (ts("Wi-Fi devices by band", [
+        (f'sum({UP}topology_connections_by_band{{band="ng"}})', "2.4 GHz"),
+        (f'sum({UP}topology_connections_by_band{{band="na"}})', "5 GHz")],
+        minv=0, decimals=0, stack=True, fill=35, smooth=False, overrides=BANDS), 6, 8),
+    (ts("Wi-Fi traffic by band", [
+        (f"sum by (band) (rate({UP}device_vap_transmit_bytes_total[{RI}])) * 8", "{{band}} GHz to devices"),
+        (f"sum by (band) (rate({UP}device_vap_receive_bytes_total[{RI}])) * 8", "{{band}} GHz from devices")],
+        unit="bps", minv=0, fill=10,
+        overrides=BANDS + [ovr_regex(".*from devices", {"custom.lineStyle": {"fill": "dash", "dash": [8, 6]},
+                                                        "custom.fillOpacity": 0})]), 6, 8),
+    (ts("Gateway and access point load", [
+        (f"max by (name) ({UP}device_cpu_utilization_ratio)", "{{name}} CPU"),
+        (f"max by (name) ({UP}device_memory_utilization_ratio)", "{{name}} memory")],
+        unit="percentunit", minv=0, maxv=1, fill=5,
+        overrides=[ovr_regex(".* memory", {"custom.lineStyle": {"fill": "dash", "dash": [8, 6]},
+                                          "custom.fillOpacity": 0})]), 6, 8),
+])
+
 # ─────────────────────── WAN / INTERNET ───────────────────────
 L.row("WAN — the line, the edge, and what answers")
 
@@ -548,9 +617,7 @@ L.add([
     (gauge("MetalLB pool in use",
            [("metallb_allocator_addresses_in_use_total / "
              "clamp_min(metallb_allocator_addresses_total, 1) * 100", "")],
-           desc="LoadBalancer IPs handed out from 192.168.50.220-227. The pool stops at "
-                ".227 rather than .229 because a Wyze camera still holds .228 on an old "
-                "DHCP lease.",
+           desc="LoadBalancer IPs handed out from 192.168.50.220-227.",
            thresholds=pct_thr), 5, 7),
     (table("Advertised services",
            [("metallb_speaker_announced", "", {"instant": True, "fmt": "table"})],
