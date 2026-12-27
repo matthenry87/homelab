@@ -1,0 +1,44 @@
+# Turns the UPS readings into metrics for Alloy. A separate Deployment rather than a sidecar:
+# the NUT pod is hostNetwork, so a sidecar's port would be published on the LAN. It talks to
+# upsd on the node's LAN address, and reading variables needs no login.
+#
+# If upsd or the UPS stops answering, /ups_metrics returns an error and the scrape target
+# goes down, rather than the last values lingering.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: nut-exporter, namespace: home}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: nut-exporter}}
+  template:
+    metadata:
+      labels: {app: nut-exporter}
+      annotations:
+        k8s.grafana.com/scrape: "true"
+        k8s.grafana.com/job: nut-exporter
+        k8s.grafana.com/metrics.portName: metrics
+        # /metrics on the same port only describes the exporter itself.
+        k8s.grafana.com/metrics.path: /ups_metrics
+    spec:
+      securityContext:
+        runAsUser: 65534
+        runAsGroup: 65534
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: nut-exporter
+          image: druggeri/nut_exporter:3.3.0
+          args:
+            - --nut.server=192.168.50.10
+            # ups.status becomes one 0/1 series per flag (OL, OB, LB, ...).
+            - --nut.vars_enable=battery.charge,battery.charge.low,battery.runtime,battery.runtime.low,battery.voltage,input.voltage,input.transfer.high,input.transfer.low,output.voltage,ups.load,ups.realpower,ups.realpower.nominal,ups.status
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+          ports: [{containerPort: 9199, name: metrics}]
+          # /metrics, not /ups_metrics: a UPS that is unplugged should show up as a failed
+          # scrape, not as a restarting exporter.
+          readinessProbe: {httpGet: {path: /metrics, port: 9199}, initialDelaySeconds: 3, periodSeconds: 20}
+          livenessProbe: {httpGet: {path: /metrics, port: 9199}, initialDelaySeconds: 10, periodSeconds: 30}
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}

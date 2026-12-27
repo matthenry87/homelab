@@ -1,7 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: home
-resources: [nut.yaml, sealed-nut-auth.yaml]
+resources: [nut.yaml, exporter.yaml, sealed-nut-auth.yaml]
 # Hash-suffixed, so editing ups.conf or upsd.conf rolls the pod: the entrypoint copies the
 # files once at startup and never re-reads them.
 configMapGenerator:

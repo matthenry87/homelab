@@ -194,6 +194,77 @@ L.add([
                    ovr_name("major page faults", {"color": fixed(RED)})]), 8, 7),
 ])
 
+# ─────────────────────── POWER & UPS ───────────────────────
+# Fed by apps/nut/exporter.yaml. The cutoffs come from the UPS metrics themselves, so a change
+# in apps/nut/ups.conf moves the lines here without touching this file.
+UPS = "network_ups_tools_"
+L.row("🔋 Power & UPS")
+L.add([
+    (stat("UPS", [(f'max({UPS}ups_status{{flag="OB"}}) + 2 * max({UPS}ups_status{{flag="LB"}})', "")],
+          graph="none", colormode="background", textsize=26, textmode="value", novalue="NO DATA",
+          mappings=[{"type": "value", "options": {
+              "0": {"text": "ON MAINS", "color": GREEN, "index": 0},
+              "1": {"text": "ON BATTERY", "color": AMBER, "index": 1},
+              "2": {"text": "RECHARGING", "color": BLUE, "index": 2},
+              "3": {"text": "LOW BATTERY", "color": RED, "index": 3}}}],
+          desc="LOW BATTERY means on battery and past a cutoff, so the node is shutting down. "
+               "RECHARGING means mains is back but the battery is still below a cutoff."), 4, 4),
+    (stat("Battery", [(f"max({UPS}battery_charge)", "")], unit="percent", decimals=0,
+          textsize=36, color={"mode": "thresholds"},
+          thresholds=THR((RED, None), (AMBER, 31), (GREEN, 80)),
+          desc="The node shuts down at 30%, or at 15 minutes of runtime if that comes first."), 4, 4),
+    (stat("Runtime Left", [(f"max({UPS}battery_runtime)", "")], unit="s", decimals=0,
+          textsize=36, color={"mode": "thresholds"},
+          thresholds=THR((RED, None), (AMBER, 901), (GREEN, 1800)),
+          desc="The UPS's own estimate at the current load, down to an empty battery. The node "
+               "shuts down before that."), 4, 4),
+    (stat("Power Draw", [(f"max({UPS}ups_realpower)", "")], unit="watt", decimals=0,
+          textsize=36, color=fixed(VIOLET),
+          desc="Everything plugged into the UPS, not just the node."), 4, 4),
+    (stat("Energy per Day", [(f"max(avg_over_time({UPS}ups_realpower[24h])) * 24 / 1000", "")],
+          unit="kwatth", decimals=2, graph="none", textsize=36, color=fixed(CYAN),
+          desc="Average draw over the last 24 hours, scaled to a full day."), 4, 4),
+    (stat("On Battery, 30 Days",
+          [(f'60 * count_over_time((max({UPS}ups_status{{flag="OB"}}) == 1)[30d:1m]) or vector(0)', "")],
+          unit="s", decimals=0, graph="none", textsize=36, color=fixed(ORANGE),
+          desc="Counted from one sample a minute, so a flicker shorter than that can be missed, "
+               "and so can any time the node was off."), 4, 4),
+])
+L.add([
+    (ts("Battery Charge & Runtime", [
+        (f"max({UPS}battery_charge)", "charge"),
+        (f"max({UPS}battery_charge_low)", "charge cutoff"),
+        (f"max({UPS}battery_runtime)", "runtime"),
+        (f"max({UPS}battery_runtime_low)", "runtime cutoff")],
+        unit="percent", minv=0, fill=12,
+        overrides=[
+            ovr_name("charge", {"color": fixed(GREEN)}),
+            ovr_name("charge cutoff", {"color": fixed(GREEN), "custom.fillOpacity": 0, "custom.lineWidth": 1,
+                                       "custom.lineStyle": {"fill": "dash", "dash": [10, 10]}}),
+            ovr_name("runtime", {"color": fixed(CYAN), "unit": "s", "custom.axisPlacement": "right"}),
+            ovr_name("runtime cutoff", {"color": fixed(CYAN), "unit": "s", "custom.axisPlacement": "right",
+                                        "custom.fillOpacity": 0, "custom.lineWidth": 1,
+                                        "custom.lineStyle": {"fill": "dash", "dash": [10, 10]}})],
+        desc="The node powers off when either solid line drops to its dashed cutoff."), 8, 7),
+    (ts("Power Draw", [
+        (f"max({UPS}ups_realpower)", "watts"),
+        (f"max({UPS}ups_load)", "load")],
+        unit="watt", minv=0, fill=20,
+        overrides=[ovr_name("watts", {"color": fixed(VIOLET)}),
+                   ovr_name("load", {"color": fixed(PINK), "unit": "percent",
+                                     "custom.axisPlacement": "right", "custom.fillOpacity": 0})],
+        desc="Load is the share of the UPS's capacity in use."), 8, 7),
+    (ts("Mains Voltage", [
+        (f"max({UPS}input_voltage)", "mains"),
+        (f"max({UPS}input_transfer_high)", "high limit"),
+        (f"max({UPS}input_transfer_low)", "low limit")],
+        unit="volt", fill=0,
+        overrides=[ovr_name("mains", {"color": fixed(AMBER)}),
+                   ovr_regex(".* limit", {"color": fixed(RED), "custom.lineWidth": 1,
+                                          "custom.lineStyle": {"fill": "dash", "dash": [10, 10]}})],
+        desc="Outside the dashed limits the UPS switches to battery."), 8, 7),
+])
+
 # ─────────────────────── WORKLOADS ───────────────────────
 L.row("📦 Workloads & Pods")
 
@@ -697,7 +768,7 @@ L.add([
 dashboard = {
     "uid": "talos-k8s-cluster",
     "title": "Talos Kubernetes — Cluster Command Center",
-    "description": "Full-stack view of the single-node Talos cluster: node hardware, "
+    "description": "Full-stack view of the single-node Talos cluster: node hardware, UPS, "
                    "workloads, namespace resources, control plane, network, storage and "
                    "the monitoring pipeline itself.",
     "tags": ["kubernetes", "talos", "infrastructure"],

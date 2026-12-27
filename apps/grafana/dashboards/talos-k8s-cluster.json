@@ -1,7 +1,7 @@
 {
   "uid": "talos-k8s-cluster",
   "title": "Talos Kubernetes \u2014 Cluster Command Center",
-  "description": "Full-stack view of the single-node Talos cluster: node hardware, workloads, namespace resources, control plane, network, storage and the monitoring pipeline itself.",
+  "description": "Full-stack view of the single-node Talos cluster: node hardware, UPS, workloads, namespace resources, control plane, network, storage and the monitoring pipeline itself.",
   "tags": [
     "kubernetes",
     "talos",
@@ -3229,7 +3229,7 @@
     },
     {
       "type": "row",
-      "title": "\ud83d\udce6 Workloads & Pods",
+      "title": "\ud83d\udd0b Power & UPS",
       "id": 32,
       "collapsed": false,
       "gridPos": {
@@ -3242,6 +3242,1040 @@
     },
     {
       "id": 33,
+      "type": "stat",
+      "title": "UPS",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(network_ups_tools_ups_status{flag=\"OB\"}) + 2 * max(network_ups_tools_ups_status{flag=\"LB\"})",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "ON MAINS",
+                  "color": "#34D399",
+                  "index": 0
+                },
+                "1": {
+                  "text": "ON BATTERY",
+                  "color": "#FBBF24",
+                  "index": 1
+                },
+                "2": {
+                  "text": "RECHARGING",
+                  "color": "#60A5FA",
+                  "index": 2
+                },
+                "3": {
+                  "text": "LOW BATTERY",
+                  "color": "#F87171",
+                  "index": 3
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "NO DATA"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 26,
+          "titleSize": 13
+        }
+      },
+      "description": "LOW BATTERY means on battery and past a cutoff, so the node is shutting down. RECHARGING means mains is back but the battery is still below a cutoff.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 56
+      }
+    },
+    {
+      "id": 34,
+      "type": "stat",
+      "title": "Battery",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(network_ups_tools_battery_charge)",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F87171",
+                "value": null
+              },
+              {
+                "color": "#FBBF24",
+                "value": 31
+              },
+              {
+                "color": "#34D399",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percent",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 36,
+          "titleSize": 13
+        }
+      },
+      "description": "The node shuts down at 30%, or at 15 minutes of runtime if that comes first.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 56
+      }
+    },
+    {
+      "id": 35,
+      "type": "stat",
+      "title": "Runtime Left",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(network_ups_tools_battery_runtime)",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F87171",
+                "value": null
+              },
+              {
+                "color": "#FBBF24",
+                "value": 901
+              },
+              {
+                "color": "#34D399",
+                "value": 1800
+              }
+            ]
+          },
+          "unit": "s",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 36,
+          "titleSize": 13
+        }
+      },
+      "description": "The UPS's own estimate at the current load, down to an empty battery. The node shuts down before that.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 56
+      }
+    },
+    {
+      "id": 36,
+      "type": "stat",
+      "title": "Power Draw",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(network_ups_tools_ups_realpower)",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#8B7CFF"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "watt",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 36,
+          "titleSize": 13
+        }
+      },
+      "description": "Everything plugged into the UPS, not just the node.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 56
+      }
+    },
+    {
+      "id": 37,
+      "type": "stat",
+      "title": "Energy per Day",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(avg_over_time(network_ups_tools_ups_realpower[24h])) * 24 / 1000",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#22D3EE"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "kwatth",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 36,
+          "titleSize": 13
+        }
+      },
+      "description": "Average draw over the last 24 hours, scaled to a full day.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 56
+      }
+    },
+    {
+      "id": 38,
+      "type": "stat",
+      "title": "On Battery, 30 Days",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "60 * count_over_time((max(network_ups_tools_ups_status{flag=\"OB\"}) == 1)[30d:1m]) or vector(0)",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#FB923C"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "valueSize": 36,
+          "titleSize": 13
+        }
+      },
+      "description": "Counted from one sample a minute, so a flicker shorter than that can be missed, and so can any time the node was off.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 56
+      }
+    },
+    {
+      "id": 39,
+      "type": "timeseries",
+      "title": "Battery Charge & Runtime",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(network_ups_tools_battery_charge)",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "charge"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(network_ups_tools_battery_charge_low)",
+          "refId": "B",
+          "range": true,
+          "instant": false,
+          "legendFormat": "charge cutoff"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(network_ups_tools_battery_runtime)",
+          "refId": "C",
+          "range": true,
+          "instant": false,
+          "legendFormat": "runtime"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(network_ups_tools_battery_runtime_low)",
+          "refId": "D",
+          "range": true,
+          "instant": false,
+          "legendFormat": "runtime cutoff"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "charge"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#34D399"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "charge cutoff"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#34D399"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "runtime"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#22D3EE"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "runtime cutoff"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#22D3EE"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "description": "The node powers off when either solid line drops to its dashed cutoff.",
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 0,
+        "y": 60
+      }
+    },
+    {
+      "id": 40,
+      "type": "timeseries",
+      "title": "Power Draw",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(network_ups_tools_ups_realpower)",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "watts"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(network_ups_tools_ups_load)",
+          "refId": "B",
+          "range": true,
+          "instant": false,
+          "legendFormat": "load"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "watt",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "watts"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8B7CFF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "load"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#F472B6"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "description": "Load is the share of the UPS's capacity in use.",
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 8,
+        "y": 60
+      }
+    },
+    {
+      "id": 41,
+      "type": "timeseries",
+      "title": "Mains Voltage",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(network_ups_tools_input_voltage)",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "mains"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(network_ups_tools_input_transfer_high)",
+          "refId": "B",
+          "range": true,
+          "instant": false,
+          "legendFormat": "high limit"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max(network_ups_tools_input_transfer_low)",
+          "refId": "C",
+          "range": true,
+          "instant": false,
+          "legendFormat": "low limit"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "volt",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mains"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FBBF24"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* limit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#F87171"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "description": "Outside the dashed limits the UPS switches to battery.",
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 16,
+        "y": 60
+      }
+    },
+    {
+      "type": "row",
+      "title": "\ud83d\udce6 Workloads & Pods",
+      "id": 42,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 67
+      },
+      "panels": []
+    },
+    {
+      "id": 43,
       "type": "table",
       "title": "Deployments",
       "datasource": {
@@ -3454,11 +4488,11 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 56
+        "y": 68
       }
     },
     {
-      "id": 34,
+      "id": 44,
       "type": "table",
       "title": "StatefulSets",
       "datasource": {
@@ -3650,11 +4684,11 @@
         "h": 9,
         "w": 6,
         "x": 12,
-        "y": 56
+        "y": 68
       }
     },
     {
-      "id": 35,
+      "id": 45,
       "type": "table",
       "title": "DaemonSets",
       "datasource": {
@@ -3846,11 +4880,11 @@
         "h": 9,
         "w": 6,
         "x": 18,
-        "y": 56
+        "y": 68
       }
     },
     {
-      "id": 36,
+      "id": 46,
       "type": "bargauge",
       "title": "Top Container Restarts",
       "datasource": {
@@ -3917,11 +4951,11 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 65
+        "y": 77
       }
     },
     {
-      "id": 37,
+      "id": 47,
       "type": "table",
       "title": "Containers Not Running",
       "datasource": {
@@ -4034,11 +5068,11 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 65
+        "y": 77
       }
     },
     {
-      "id": 38,
+      "id": 48,
       "type": "timeseries",
       "title": "OOM Kills",
       "datasource": {
@@ -4128,11 +5162,11 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 65
+        "y": 77
       }
     },
     {
-      "id": 39,
+      "id": 49,
       "type": "timeseries",
       "title": "Pod Churn",
       "datasource": {
@@ -4275,11 +5309,11 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 73
+        "y": 85
       }
     },
     {
-      "id": 40,
+      "id": 50,
       "type": "timeseries",
       "title": "Pod Start Latency (p50 / p99)",
       "datasource": {
@@ -4410,24 +5444,24 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 73
+        "y": 85
       }
     },
     {
       "type": "row",
       "title": "\ud83e\udded Namespace Resources",
-      "id": 41,
+      "id": 51,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 80
+        "y": 92
       },
       "panels": []
     },
     {
-      "id": 42,
+      "id": 52,
       "type": "timeseries",
       "title": "CPU by Namespace",
       "datasource": {
@@ -4519,11 +5553,11 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 81
+        "y": 93
       }
     },
     {
-      "id": 43,
+      "id": 53,
       "type": "timeseries",
       "title": "Memory by Namespace",
       "datasource": {
@@ -4613,11 +5647,11 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 81
+        "y": 93
       }
     },
     {
-      "id": 44,
+      "id": 54,
       "type": "bargauge",
       "title": "Top Pods \u2014 CPU",
       "datasource": {
@@ -4684,11 +5718,11 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 89
+        "y": 101
       }
     },
     {
-      "id": 45,
+      "id": 55,
       "type": "bargauge",
       "title": "Top Pods \u2014 Memory",
       "datasource": {
@@ -4755,11 +5789,11 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 89
+        "y": 101
       }
     },
     {
-      "id": 46,
+      "id": 56,
       "type": "piechart",
       "title": "Memory Share by Namespace",
       "datasource": {
@@ -4835,11 +5869,11 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 89
+        "y": 101
       }
     },
     {
-      "id": 47,
+      "id": 57,
       "type": "timeseries",
       "title": "CPU \u2014 Usage vs Requests vs Limits vs Allocatable",
       "datasource": {
@@ -5052,11 +6086,11 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 97
+        "y": 109
       }
     },
     {
-      "id": 48,
+      "id": 58,
       "type": "timeseries",
       "title": "Memory \u2014 Usage vs Requests vs Limits vs Allocatable",
       "datasource": {
@@ -5266,11 +6300,11 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 97
+        "y": 109
       }
     },
     {
-      "id": 49,
+      "id": 59,
       "type": "timeseries",
       "title": "CPU Throttling by Pod",
       "datasource": {
@@ -5359,24 +6393,24 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 104
+        "y": 116
       }
     },
     {
       "type": "row",
       "title": "\ud83c\udf9b  Control Plane",
-      "id": 50,
+      "id": 60,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 111
+        "y": 123
       },
       "panels": []
     },
     {
-      "id": 51,
+      "id": 61,
       "type": "timeseries",
       "title": "API Server \u2014 Request Rate by Verb",
       "datasource": {
@@ -5466,11 +6500,11 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 112
+        "y": 124
       }
     },
     {
-      "id": 52,
+      "id": 62,
       "type": "timeseries",
       "title": "API Server \u2014 Latency",
       "datasource": {
@@ -5629,11 +6663,11 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 112
+        "y": 124
       }
     },
     {
-      "id": 53,
+      "id": 63,
       "type": "timeseries",
       "title": "API Server \u2014 Errors",
       "datasource": {
@@ -5763,11 +6797,11 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 120
+        "y": 132
       }
     },
     {
-      "id": 54,
+      "id": 64,
       "type": "timeseries",
       "title": "API Server \u2014 Inflight Requests",
       "datasource": {
@@ -5885,11 +6919,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 120
+        "y": 132
       }
     },
     {
-      "id": 55,
+      "id": 65,
       "type": "timeseries",
       "title": "etcd \u2014 Client Latency (p99)",
       "datasource": {
@@ -5978,11 +7012,11 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 120
+        "y": 132
       }
     },
     {
-      "id": 56,
+      "id": 66,
       "type": "timeseries",
       "title": "Workqueue Depth",
       "datasource": {
@@ -6070,11 +7104,11 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 127
+        "y": 139
       }
     },
     {
-      "id": 57,
+      "id": 67,
       "type": "timeseries",
       "title": "Workqueue Latency (p99)",
       "datasource": {
@@ -6162,11 +7196,11 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 127
+        "y": 139
       }
     },
     {
-      "id": 58,
+      "id": 68,
       "type": "timeseries",
       "title": "Scheduler",
       "datasource": {
@@ -6326,11 +7360,11 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 134
+        "y": 146
       }
     },
     {
-      "id": 59,
+      "id": 69,
       "type": "timeseries",
       "title": "Kubelet \u2014 Runtime Operations",
       "datasource": {
@@ -6417,11 +7451,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 134
+        "y": 146
       }
     },
     {
-      "id": 60,
+      "id": 70,
       "type": "timeseries",
       "title": "Kubelet \u2014 PLEG Relist (p99)",
       "datasource": {
@@ -6510,24 +7544,24 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 134
+        "y": 146
       }
     },
     {
       "type": "row",
       "title": "\ud83c\udf10 Network & DNS",
-      "id": 61,
+      "id": 71,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 141
+        "y": 153
       },
       "panels": []
     },
     {
-      "id": 62,
+      "id": 72,
       "type": "timeseries",
       "title": "Pod Network by Namespace",
       "datasource": {
@@ -6629,11 +7663,11 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 142
+        "y": 154
       }
     },
     {
-      "id": 63,
+      "id": 73,
       "type": "timeseries",
       "title": "Node NIC by Device",
       "datasource": {
@@ -6735,11 +7769,11 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 142
+        "y": 154
       }
     },
     {
-      "id": 64,
+      "id": 74,
       "type": "timeseries",
       "title": "CoreDNS \u2014 Query Rate",
       "datasource": {
@@ -6826,11 +7860,11 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 150
+        "y": 162
       }
     },
     {
-      "id": 65,
+      "id": 75,
       "type": "timeseries",
       "title": "CoreDNS \u2014 Response Codes",
       "datasource": {
@@ -6963,11 +7997,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 150
+        "y": 162
       }
     },
     {
-      "id": 66,
+      "id": 76,
       "type": "timeseries",
       "title": "CoreDNS \u2014 Latency",
       "datasource": {
@@ -7097,11 +8131,11 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 150
+        "y": 162
       }
     },
     {
-      "id": 67,
+      "id": 77,
       "type": "gauge",
       "title": "CoreDNS Cache Hit Ratio",
       "datasource": {
@@ -7175,11 +8209,11 @@
         "h": 6,
         "w": 8,
         "x": 0,
-        "y": 157
+        "y": 169
       }
     },
     {
-      "id": 68,
+      "id": 78,
       "type": "timeseries",
       "title": "Conntrack Utilisation",
       "datasource": {
@@ -7268,11 +8302,11 @@
         "h": 6,
         "w": 8,
         "x": 8,
-        "y": 157
+        "y": 169
       }
     },
     {
-      "id": 69,
+      "id": 79,
       "type": "timeseries",
       "title": "NIC Errors & Drops",
       "datasource": {
@@ -7426,24 +8460,24 @@
         "h": 6,
         "w": 8,
         "x": 16,
-        "y": 157
+        "y": 169
       }
     },
     {
       "type": "row",
       "title": "\ud83d\udcbe Storage",
-      "id": 70,
+      "id": 80,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 163
+        "y": 175
       },
       "panels": []
     },
     {
-      "id": 71,
+      "id": 81,
       "type": "table",
       "title": "Persistent Volumes",
       "datasource": {
@@ -7626,11 +8660,11 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 164
+        "y": 176
       }
     },
     {
-      "id": 72,
+      "id": 82,
       "type": "table",
       "title": "Persistent Volume Claims",
       "datasource": {
@@ -7815,11 +8849,11 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 164
+        "y": 176
       }
     },
     {
-      "id": 73,
+      "id": 83,
       "type": "timeseries",
       "title": "Filesystem Free Space",
       "datasource": {
@@ -7907,11 +8941,11 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 172
+        "y": 184
       }
     },
     {
-      "id": 74,
+      "id": 84,
       "type": "timeseries",
       "title": "Disk Latency",
       "datasource": {
@@ -8041,24 +9075,24 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 172
+        "y": 184
       }
     },
     {
       "type": "row",
       "title": "\ud83d\udcbd Disk & Volume Usage",
-      "id": 75,
+      "id": 85,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 179
+        "y": 191
       },
       "panels": []
     },
     {
-      "id": 76,
+      "id": 86,
       "type": "stat",
       "title": "/var Used",
       "datasource": {
@@ -8126,11 +9160,11 @@
         "h": 4,
         "w": 4,
         "x": 0,
-        "y": 180
+        "y": 192
       }
     },
     {
-      "id": 77,
+      "id": 87,
       "type": "stat",
       "title": "PV Store Used",
       "datasource": {
@@ -8198,11 +9232,11 @@
         "h": 4,
         "w": 4,
         "x": 4,
-        "y": 180
+        "y": 192
       }
     },
     {
-      "id": 78,
+      "id": 88,
       "type": "stat",
       "title": "PVC Requested",
       "datasource": {
@@ -8270,11 +9304,11 @@
         "h": 4,
         "w": 4,
         "x": 8,
-        "y": 180
+        "y": 192
       }
     },
     {
-      "id": 79,
+      "id": 89,
       "type": "stat",
       "title": "Requested vs PV Store",
       "datasource": {
@@ -8349,11 +9383,11 @@
         "h": 4,
         "w": 4,
         "x": 12,
-        "y": 180
+        "y": 192
       }
     },
     {
-      "id": 80,
+      "id": 90,
       "type": "stat",
       "title": "PV Store \u2014 Days to Full",
       "datasource": {
@@ -8445,11 +9479,11 @@
         "h": 4,
         "w": 4,
         "x": 16,
-        "y": 180
+        "y": 192
       }
     },
     {
-      "id": 81,
+      "id": 91,
       "type": "stat",
       "title": "/var \u2014 Days to Full",
       "datasource": {
@@ -8541,11 +9575,11 @@
         "h": 4,
         "w": 4,
         "x": 20,
-        "y": 180
+        "y": 192
       }
     },
     {
-      "id": 82,
+      "id": 92,
       "type": "table",
       "title": "Filesystems",
       "datasource": {
@@ -8789,11 +9823,11 @@
         "h": 6,
         "w": 12,
         "x": 0,
-        "y": 184
+        "y": 196
       }
     },
     {
-      "id": 83,
+      "id": 93,
       "type": "bargauge",
       "title": "PVC Requested by Claim",
       "datasource": {
@@ -8861,11 +9895,11 @@
         "h": 6,
         "w": 6,
         "x": 12,
-        "y": 184
+        "y": 196
       }
     },
     {
-      "id": 84,
+      "id": 94,
       "type": "piechart",
       "title": "Requested Storage by Namespace",
       "datasource": {
@@ -8941,11 +9975,11 @@
         "h": 6,
         "w": 6,
         "x": 18,
-        "y": 184
+        "y": 196
       }
     },
     {
-      "id": 85,
+      "id": 95,
       "type": "timeseries",
       "title": "Filesystem Used vs Size",
       "datasource": {
@@ -9101,11 +10135,11 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 190
+        "y": 202
       }
     },
     {
-      "id": 86,
+      "id": 96,
       "type": "timeseries",
       "title": "Filesystem Growth Rate",
       "datasource": {
@@ -9226,11 +10260,11 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 190
+        "y": 202
       }
     },
     {
-      "id": 87,
+      "id": 97,
       "type": "timeseries",
       "title": "Inode Usage",
       "datasource": {
@@ -9351,11 +10385,11 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 190
+        "y": 202
       }
     },
     {
-      "id": 88,
+      "id": 98,
       "type": "timeseries",
       "title": "Disk Throughput by Device",
       "datasource": {
@@ -9486,11 +10520,11 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 198
+        "y": 210
       }
     },
     {
-      "id": 89,
+      "id": 99,
       "type": "timeseries",
       "title": "Bytes Written per Day",
       "datasource": {
@@ -9580,11 +10614,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 198
+        "y": 210
       }
     },
     {
-      "id": 90,
+      "id": 100,
       "type": "timeseries",
       "title": "Container Disk I/O by Namespace",
       "datasource": {
@@ -9687,24 +10721,24 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 198
+        "y": 210
       }
     },
     {
       "type": "row",
       "title": "\ud83d\udd2d Observability Health",
-      "id": 91,
+      "id": 101,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 205
+        "y": 217
       },
       "panels": []
     },
     {
-      "id": 92,
+      "id": 102,
       "type": "state-timeline",
       "title": "Scrape Target Health",
       "datasource": {
@@ -9795,11 +10829,11 @@
         "h": 16,
         "w": 24,
         "x": 0,
-        "y": 206
+        "y": 218
       }
     },
     {
-      "id": 93,
+      "id": 103,
       "type": "timeseries",
       "title": "Scrape Duration by Job",
       "datasource": {
@@ -9889,11 +10923,11 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 222
+        "y": 234
       }
     },
     {
-      "id": 94,
+      "id": 104,
       "type": "timeseries",
       "title": "VictoriaMetrics Ingestion",
       "datasource": {
@@ -10026,7 +11060,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 222
+        "y": 234
       }
     }
   ],
