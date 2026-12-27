@@ -1,0 +1,49 @@
+# smartbed-mqtt: relays the Tempur Sleeptracker cloud to MQTT, and Home Assistant finds the
+# bed through MQTT discovery. It replaces the Home Assistant OS add-on of the same name.
+# The Sleeptracker login is in the sealed smartbed-options Secret.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: smartbed-mqtt, namespace: home}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: smartbed-mqtt}}
+  template:
+    metadata:
+      labels: {app: smartbed-mqtt}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      initContainers:
+        - name: patch
+          image: &image ghcr.io/richardhopton/smartbed-mqtt@sha256:114c27a01f2942c3c1ef0cf679a7940583a4c407d038f0e9982c6eef607d1ad1
+          command: [node, /patch/patch.js]
+          securityContext: &locked {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}
+          volumeMounts:
+            - {name: patch, mountPath: /patch}
+            - {name: patched, mountPath: /patched}
+      containers:
+        - name: smartbed-mqtt
+          # 1.1.22, pinned by digest: upstream only publishes the floating "main" tag.
+          image: *image
+          # The image's own run.sh reads its settings from the Home Assistant Supervisor,
+          # which does not exist here, so start node directly.
+          command: [node, index.js]
+          env:
+            - {name: MQTTHOST, value: mosquitto.home.svc.cluster.local}
+            - {name: MQTTPORT, value: "1883"}
+            - {name: MQTTUSER, value: smartbed}
+            - {name: MQTTPASSWORD, valueFrom: {secretKeyRef: {name: mqtt-credentials, key: smartbed}}}
+          securityContext: *locked
+          resources: {requests: {cpu: 10m, memory: 96Mi}, limits: {memory: 256Mi}}
+          volumeMounts:
+            - {name: options, mountPath: /data, readOnly: true}
+            - {name: patched, mountPath: /smartbed-mqtt/Sleeptracker/requests/shared/defaultPayload.js, subPath: defaultPayload.js}
+            - {name: patched, mountPath: /smartbed-mqtt/HomeAssistant/base/Entity.js, subPath: Entity.js}
+            - {name: patched, mountPath: /smartbed-mqtt/Sleeptracker/sleeptracker.js, subPath: sleeptracker.js}
+      volumes:
+        - {name: options, secret: {secretName: smartbed-options, defaultMode: 0440}}
+        - {name: patch, configMap: {name: smartbed-mqtt-patch}}
+        - {name: patched, emptyDir: {}}
+# No Service: it only makes outbound connections, to the broker and to Tempur's cloud.
