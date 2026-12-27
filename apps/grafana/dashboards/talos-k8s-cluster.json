@@ -1,7 +1,7 @@
 {
   "uid": "talos-k8s-cluster",
   "title": "Talos Kubernetes \u2014 Cluster Command Center",
-  "description": "Full-stack view of the single-node Talos cluster: node hardware, UPS, workloads, namespace resources, control plane, network, storage and the monitoring pipeline itself.",
+  "description": "Full-stack view of the two-node Talos cluster: node hardware, UPS, workloads, namespace resources, control plane, network, storage and the monitoring pipeline itself.",
   "tags": [
     "kubernetes",
     "talos",
@@ -45,7 +45,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(kube_node_status_condition{condition=\"Ready\",status=\"true\"})",
+          "expr": "sum(kube_node_status_condition{condition=\"Ready\",status=\"true\"}) / count(kube_node_info)",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -59,24 +59,29 @@
           },
           "mappings": [
             {
-              "type": "range",
-              "options": {
-                "from": 1,
-                "to": 9999,
-                "result": {
-                  "text": "HEALTHY",
-                  "color": "#34D399",
-                  "index": 0
-                }
-              }
-            },
-            {
               "type": "value",
               "options": {
                 "0": {
                   "text": "DOWN",
                   "color": "#F87171",
+                  "index": 0
+                },
+                "1": {
+                  "text": "HEALTHY",
+                  "color": "#34D399",
                   "index": 1
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 0.001,
+                "to": 0.999,
+                "result": {
+                  "text": "DEGRADED",
+                  "color": "#FBBF24",
+                  "index": 2
                 }
               }
             }
@@ -114,7 +119,7 @@
           "titleSize": 13
         }
       },
-      "description": "Nodes reporting Ready=true",
+      "description": "Share of nodes that are Ready. DEGRADED means at least one is not.",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -184,7 +189,7 @@
           "titleSize": 13
         }
       },
-      "description": "kubelet version reported by the node",
+      "description": "kubelet version reported by the nodes. Two versions means an upgrade is half done.",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -207,7 +212,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(node_time_seconds - node_boot_time_seconds)",
+          "expr": "min(node_time_seconds - node_boot_time_seconds)",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -255,7 +260,7 @@
           "titleSize": 13
         }
       },
-      "description": "Time since the node booted",
+      "description": "Time since the most recent boot of any node",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -416,7 +421,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval])))",
+          "expr": "max(100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval]))))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -476,6 +481,7 @@
           "titleSize": 13
         }
       },
+      "description": "The busiest node",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -498,7 +504,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - max(node_memory_MemAvailable_bytes) / max(node_memory_MemTotal_bytes))",
+          "expr": "max(100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -558,6 +564,7 @@
           "titleSize": 13
         }
       },
+      "description": "The fullest node",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -658,7 +665,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval])))",
+          "expr": "max(100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval]))))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -717,6 +724,7 @@
           "valueSize": 26
         }
       },
+      "description": "The worst node. The Nodes row below shows each one.",
       "gridPos": {
         "h": 5,
         "w": 4,
@@ -739,7 +747,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - max(node_memory_MemAvailable_bytes) / max(node_memory_MemTotal_bytes))",
+          "expr": "max(100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -798,6 +806,7 @@
           "valueSize": 26
         }
       },
+      "description": "The worst node. The Nodes row below shows each one.",
       "gridPos": {
         "h": 5,
         "w": 4,
@@ -820,7 +829,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 - 100 * max(node_filesystem_avail_bytes{mountpoint=\"/var\"}) / max(node_filesystem_size_bytes{mountpoint=\"/var\"})",
+          "expr": "max(100 - 100 * node_filesystem_avail_bytes{mountpoint=\"/var\"} / node_filesystem_size_bytes{mountpoint=\"/var\"})",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -879,6 +888,7 @@
           "valueSize": 26
         }
       },
+      "description": "The worst node. The Nodes row below shows each one.",
       "gridPos": {
         "h": 5,
         "w": 4,
@@ -901,7 +911,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 - 100 * max(node_filesystem_avail_bytes{mountpoint=\"/var/mnt/local\"}) / max(node_filesystem_size_bytes{mountpoint=\"/var/mnt/local\"})",
+          "expr": "max(100 - 100 * node_filesystem_avail_bytes{mountpoint=\"/var/mnt/local\"} / node_filesystem_size_bytes{mountpoint=\"/var/mnt/local\"})",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -960,6 +970,7 @@
           "valueSize": 26
         }
       },
+      "description": "The worst node. The Nodes row below shows each one.",
       "gridPos": {
         "h": 5,
         "w": 4,
@@ -982,7 +993,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(node_hwmon_temp_celsius{chip=~\"platform_coretemp.*\"}) * 9 / 5 + 32",
+          "expr": "max(node_hwmon_temp_celsius{chip=~\"platform_coretemp.*\"} * 9 / 5 + 32)",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -1041,6 +1052,7 @@
           "valueSize": 26
         }
       },
+      "description": "The worst node. The Nodes row below shows each one.",
       "gridPos": {
         "h": 5,
         "w": 4,
@@ -1122,6 +1134,7 @@
           "valueSize": 26
         }
       },
+      "description": "The worst node. The Nodes row below shows each one.",
       "gridPos": {
         "h": 5,
         "w": 4,
@@ -1131,7 +1144,7 @@
     },
     {
       "type": "row",
-      "title": "\u26a1 Cluster Pulse",
+      "title": "\ud83d\udda7  Nodes",
       "id": 15,
       "collapsed": false,
       "gridPos": {
@@ -1145,6 +1158,515 @@
     {
       "id": 16,
       "type": "timeseries",
+      "title": "CPU",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance) (100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval]))))",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 18,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "talos-m920q"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8B7CFF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "talos-worker1"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#22D3EE"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 6,
+        "x": 0,
+        "y": 10
+      }
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Memory",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance) (100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 18,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "talos-m920q"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8B7CFF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "talos-worker1"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#22D3EE"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 6,
+        "x": 6,
+        "y": 10
+      }
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "PV Store Used",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance) (100 - 100 * node_filesystem_avail_bytes{mountpoint=\"/var/mnt/local\"} / node_filesystem_size_bytes{mountpoint=\"/var/mnt/local\"})",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 18,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "talos-m920q"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8B7CFF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "talos-worker1"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#22D3EE"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "description": "/var/mnt/local on each node. A local-path volume stays on the node it was made on.",
+      "gridPos": {
+        "h": 7,
+        "w": 6,
+        "x": 12,
+        "y": 10
+      }
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "CPU Temperature",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance) (node_hwmon_temp_celsius{chip=~\"platform_coretemp.*\"} * 9 / 5 + 32)",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "fahrenheit",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 18,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "talos-m920q"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8B7CFF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "talos-worker1"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#22D3EE"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 600
+        }
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 6,
+        "x": 18,
+        "y": 10
+      }
+    },
+    {
+      "type": "row",
+      "title": "\u26a1 Pulse \u2014 $node",
+      "id": 20,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "panels": []
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
       "title": "CPU by Mode",
       "datasource": {
         "type": "prometheus",
@@ -1157,7 +1679,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "avg by (mode) (rate(node_cpu_seconds_total{mode!=\"idle\"}[$__rate_interval]))",
+          "expr": "avg by (mode) (rate(node_cpu_seconds_total{instance=\"$node\", mode!=\"idle\"}[$__rate_interval]))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -1234,11 +1756,11 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 10
+        "y": 18
       }
     },
     {
-      "id": 17,
+      "id": 22,
       "type": "timeseries",
       "title": "Memory Breakdown",
       "datasource": {
@@ -1252,7 +1774,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(node_memory_MemTotal_bytes) - max(node_memory_MemAvailable_bytes)",
+          "expr": "max(node_memory_MemTotal_bytes{instance=\"$node\"}) - max(node_memory_MemAvailable_bytes{instance=\"$node\"})",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -1264,7 +1786,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(node_memory_Cached_bytes)",
+          "expr": "max(node_memory_Cached_bytes{instance=\"$node\"})",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -1276,7 +1798,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(node_memory_Buffers_bytes)",
+          "expr": "max(node_memory_Buffers_bytes{instance=\"$node\"})",
           "refId": "C",
           "range": true,
           "instant": false,
@@ -1288,7 +1810,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(node_memory_MemFree_bytes)",
+          "expr": "max(node_memory_MemFree_bytes{instance=\"$node\"})",
           "refId": "D",
           "range": true,
           "instant": false,
@@ -1425,11 +1947,11 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 10
+        "y": 18
       }
     },
     {
-      "id": 18,
+      "id": 23,
       "type": "timeseries",
       "title": "Load Average",
       "datasource": {
@@ -1443,7 +1965,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(node_load1)",
+          "expr": "max(node_load1{instance=\"$node\"})",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -1455,7 +1977,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(node_load5)",
+          "expr": "max(node_load5{instance=\"$node\"})",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -1467,7 +1989,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(node_load15)",
+          "expr": "max(node_load15{instance=\"$node\"})",
           "refId": "C",
           "range": true,
           "instant": false,
@@ -1479,7 +2001,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "count(count by (cpu) (node_cpu_seconds_total))",
+          "expr": "count(count by (cpu) (node_cpu_seconds_total{instance=\"$node\"}))",
           "refId": "D",
           "range": true,
           "instant": false,
@@ -1627,13 +2149,13 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 18
+        "y": 26
       }
     },
     {
-      "id": 19,
+      "id": 24,
       "type": "timeseries",
-      "title": "Pods by Phase",
+      "title": "Pods by Phase (cluster)",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -1794,11 +2316,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 18
+        "y": 26
       }
     },
     {
-      "id": 20,
+      "id": 25,
       "type": "timeseries",
       "title": "Node Network Throughput",
       "datasource": {
@@ -1812,7 +2334,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(rate(node_network_receive_bytes_total{device!~\"lo|veth.*|cali.*|cbr.*|flannel.*|tailscale.*\"}[$__rate_interval])) * 8",
+          "expr": "sum(rate(node_network_receive_bytes_total{instance=\"$node\", device!~\"lo|veth.*|cali.*|cbr.*|flannel.*|tailscale.*\"}[$__rate_interval])) * 8",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -1824,7 +2346,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "-sum(rate(node_network_transmit_bytes_total{device!~\"lo|veth.*|cali.*|cbr.*|flannel.*|tailscale.*\"}[$__rate_interval])) * 8",
+          "expr": "-sum(rate(node_network_transmit_bytes_total{instance=\"$node\", device!~\"lo|veth.*|cali.*|cbr.*|flannel.*|tailscale.*\"}[$__rate_interval])) * 8",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -1929,24 +2451,24 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 18
+        "y": 26
       }
     },
     {
       "type": "row",
-      "title": "\ud83d\udda5  Node & Hardware",
-      "id": 21,
+      "title": "\ud83d\udda5  Hardware \u2014 $node",
+      "id": 26,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 25
+        "y": 33
       },
       "panels": []
     },
     {
-      "id": 22,
+      "id": 27,
       "type": "bargauge",
       "title": "CPU per Core",
       "datasource": {
@@ -1960,7 +2482,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - max by (cpu) (rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval])))",
+          "expr": "100 * (1 - max by (cpu) (rate(node_cpu_seconds_total{instance=\"$node\", mode=\"idle\"}[$__rate_interval])))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -2014,11 +2536,11 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 26
+        "y": 34
       }
     },
     {
-      "id": 23,
+      "id": 28,
       "type": "timeseries",
       "title": "Per-Core Utilisation",
       "datasource": {
@@ -2032,7 +2554,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - max by (cpu) (rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval])))",
+          "expr": "100 * (1 - max by (cpu) (rate(node_cpu_seconds_total{instance=\"$node\", mode=\"idle\"}[$__rate_interval])))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -2109,11 +2631,11 @@
         "h": 8,
         "w": 16,
         "x": 8,
-        "y": 26
+        "y": 34
       }
     },
     {
-      "id": 24,
+      "id": 29,
       "type": "timeseries",
       "title": "Temperatures",
       "datasource": {
@@ -2127,7 +2649,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max by (sensor) (node_hwmon_temp_celsius{chip=~\"platform_coretemp.*\"}) * 9 / 5 + 32",
+          "expr": "max by (sensor) (node_hwmon_temp_celsius{instance=\"$node\", chip=~\"platform_coretemp.*\"}) * 9 / 5 + 32",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -2139,7 +2661,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max by (sensor) (node_hwmon_temp_celsius{chip=~\"nvme.*\"}) * 9 / 5 + 32",
+          "expr": "max by (sensor) (node_hwmon_temp_celsius{instance=\"$node\", chip=~\"nvme.*\"}) * 9 / 5 + 32",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -2247,11 +2769,11 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 34
+        "y": 42
       }
     },
     {
-      "id": 25,
+      "id": 30,
       "type": "timeseries",
       "title": "Pressure Stall (PSI)",
       "datasource": {
@@ -2265,7 +2787,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(rate(node_pressure_cpu_waiting_seconds_total[$__rate_interval]))",
+          "expr": "max(rate(node_pressure_cpu_waiting_seconds_total{instance=\"$node\"}[$__rate_interval]))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -2277,7 +2799,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(rate(node_pressure_memory_waiting_seconds_total[$__rate_interval]))",
+          "expr": "max(rate(node_pressure_memory_waiting_seconds_total{instance=\"$node\"}[$__rate_interval]))",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -2289,7 +2811,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(rate(node_pressure_io_waiting_seconds_total[$__rate_interval]))",
+          "expr": "max(rate(node_pressure_io_waiting_seconds_total{instance=\"$node\"}[$__rate_interval]))",
           "refId": "C",
           "range": true,
           "instant": false,
@@ -2409,11 +2931,11 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 34
+        "y": 42
       }
     },
     {
-      "id": 26,
+      "id": 31,
       "type": "timeseries",
       "title": "Disk Throughput",
       "datasource": {
@@ -2427,7 +2949,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(rate(node_disk_read_bytes_total{device!~\"loop.*\"}[$__rate_interval]))",
+          "expr": "sum(rate(node_disk_read_bytes_total{instance=\"$node\", device!~\"loop.*\"}[$__rate_interval]))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -2439,7 +2961,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "-sum(rate(node_disk_written_bytes_total{device!~\"loop.*\"}[$__rate_interval]))",
+          "expr": "-sum(rate(node_disk_written_bytes_total{instance=\"$node\", device!~\"loop.*\"}[$__rate_interval]))",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -2543,11 +3065,11 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 41
+        "y": 49
       }
     },
     {
-      "id": 27,
+      "id": 32,
       "type": "timeseries",
       "title": "Disk IOPS",
       "datasource": {
@@ -2561,7 +3083,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(rate(node_disk_reads_completed_total{device!~\"loop.*\"}[$__rate_interval]))",
+          "expr": "sum(rate(node_disk_reads_completed_total{instance=\"$node\", device!~\"loop.*\"}[$__rate_interval]))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -2573,7 +3095,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "-sum(rate(node_disk_writes_completed_total{device!~\"loop.*\"}[$__rate_interval]))",
+          "expr": "-sum(rate(node_disk_writes_completed_total{instance=\"$node\", device!~\"loop.*\"}[$__rate_interval]))",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -2677,11 +3199,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 41
+        "y": 49
       }
     },
     {
-      "id": 28,
+      "id": 33,
       "type": "timeseries",
       "title": "Disk Busy & Queue",
       "datasource": {
@@ -2695,7 +3217,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max by (device) (rate(node_disk_io_time_seconds_total{device!~\"loop.*\"}[$__rate_interval]))",
+          "expr": "max by (device) (rate(node_disk_io_time_seconds_total{instance=\"$node\", device!~\"loop.*\"}[$__rate_interval]))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -2707,7 +3229,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max by (device) (node_disk_io_now{device!~\"loop.*\"})",
+          "expr": "max by (device) (node_disk_io_now{instance=\"$node\", device!~\"loop.*\"})",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -2804,11 +3326,11 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 41
+        "y": 49
       }
     },
     {
-      "id": 29,
+      "id": 34,
       "type": "bargauge",
       "title": "Filesystem Usage",
       "datasource": {
@@ -2822,7 +3344,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 - 100 * max by (mountpoint) (node_filesystem_avail_bytes{fstype!~\"tmpfs|rootfs|ramfs\"}) / max by (mountpoint) (node_filesystem_size_bytes{fstype!~\"tmpfs|rootfs|ramfs\"})",
+          "expr": "100 - 100 * max by (mountpoint) (node_filesystem_avail_bytes{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"}) / max by (mountpoint) (node_filesystem_size_bytes{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"})",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -2876,11 +3398,11 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 48
+        "y": 56
       }
     },
     {
-      "id": 30,
+      "id": 35,
       "type": "timeseries",
       "title": "Sockets & File Descriptors",
       "datasource": {
@@ -2894,7 +3416,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(node_sockstat_TCP_inuse)",
+          "expr": "max(node_sockstat_TCP_inuse{instance=\"$node\"})",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -2906,7 +3428,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(node_sockstat_TCP_tw)",
+          "expr": "max(node_sockstat_TCP_tw{instance=\"$node\"})",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -2918,7 +3440,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(node_filefd_allocated)",
+          "expr": "max(node_filefd_allocated{instance=\"$node\"})",
           "refId": "C",
           "range": true,
           "instant": false,
@@ -2930,7 +3452,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(node_nf_conntrack_entries)",
+          "expr": "max(node_nf_conntrack_entries{instance=\"$node\"})",
           "refId": "D",
           "range": true,
           "instant": false,
@@ -3063,11 +3585,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 48
+        "y": 56
       }
     },
     {
-      "id": 31,
+      "id": 36,
       "type": "timeseries",
       "title": "Kernel Activity",
       "datasource": {
@@ -3081,7 +3603,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(rate(node_context_switches_total[$__rate_interval]))",
+          "expr": "max(rate(node_context_switches_total{instance=\"$node\"}[$__rate_interval]))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -3093,7 +3615,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(rate(node_intr_total[$__rate_interval]))",
+          "expr": "max(rate(node_intr_total{instance=\"$node\"}[$__rate_interval]))",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -3105,7 +3627,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(rate(node_vmstat_pgmajfault[$__rate_interval]))",
+          "expr": "max(rate(node_vmstat_pgmajfault{instance=\"$node\"}[$__rate_interval]))",
           "refId": "C",
           "range": true,
           "instant": false,
@@ -3224,24 +3746,24 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 48
+        "y": 56
       }
     },
     {
       "type": "row",
       "title": "\ud83d\udd0b Power & UPS",
-      "id": 32,
+      "id": 37,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 55
+        "y": 63
       },
       "panels": []
     },
     {
-      "id": 33,
+      "id": 38,
       "type": "stat",
       "title": "UPS",
       "datasource": {
@@ -3328,16 +3850,16 @@
           "titleSize": 13
         }
       },
-      "description": "LOW BATTERY means on battery and past a cutoff, so the node is shutting down. RECHARGING means mains is back but the battery is still below a cutoff.",
+      "description": "LOW BATTERY means on battery and past a cutoff, so the nodes are shutting down. RECHARGING means mains is back but the battery is still below a cutoff.",
       "gridPos": {
         "h": 4,
         "w": 4,
         "x": 0,
-        "y": 56
+        "y": 64
       }
     },
     {
-      "id": 34,
+      "id": 39,
       "type": "stat",
       "title": "Battery",
       "datasource": {
@@ -3407,16 +3929,16 @@
           "titleSize": 13
         }
       },
-      "description": "The node shuts down at 30%, or at 15 minutes of runtime if that comes first.",
+      "description": "The nodes shut down at 30%, or at 15 minutes of runtime if that comes first.",
       "gridPos": {
         "h": 4,
         "w": 4,
         "x": 4,
-        "y": 56
+        "y": 64
       }
     },
     {
-      "id": 35,
+      "id": 40,
       "type": "stat",
       "title": "Runtime Left",
       "datasource": {
@@ -3486,16 +4008,16 @@
           "titleSize": 13
         }
       },
-      "description": "The UPS's own estimate at the current load, down to an empty battery. The node shuts down before that.",
+      "description": "The UPS's own estimate at the current load, down to an empty battery. The nodes shut down before that.",
       "gridPos": {
         "h": 4,
         "w": 4,
         "x": 8,
-        "y": 56
+        "y": 64
       }
     },
     {
-      "id": 36,
+      "id": 41,
       "type": "stat",
       "title": "Power Draw",
       "datasource": {
@@ -3558,16 +4080,16 @@
           "titleSize": 13
         }
       },
-      "description": "Everything plugged into the UPS, not just the node.",
+      "description": "Everything plugged into the UPS, not just the nodes.",
       "gridPos": {
         "h": 4,
         "w": 4,
         "x": 12,
-        "y": 56
+        "y": 64
       }
     },
     {
-      "id": 37,
+      "id": 42,
       "type": "stat",
       "title": "Energy per Day",
       "datasource": {
@@ -3635,11 +4157,11 @@
         "h": 4,
         "w": 4,
         "x": 16,
-        "y": 56
+        "y": 64
       }
     },
     {
-      "id": 38,
+      "id": 43,
       "type": "stat",
       "title": "On Battery, 30 Days",
       "datasource": {
@@ -3702,16 +4224,16 @@
           "titleSize": 13
         }
       },
-      "description": "Counted from one sample a minute, so a flicker shorter than that can be missed, and so can any time the node was off.",
+      "description": "Counted from one sample a minute, so a flicker shorter than that can be missed, and so can any time talos-m920q was off.",
       "gridPos": {
         "h": 4,
         "w": 4,
         "x": 20,
-        "y": 56
+        "y": 64
       }
     },
     {
-      "id": 39,
+      "id": 44,
       "type": "timeseries",
       "title": "Battery Charge & Runtime",
       "datasource": {
@@ -3944,16 +4466,16 @@
           "maxHeight": 600
         }
       },
-      "description": "The node powers off when either solid line drops to its dashed cutoff.",
+      "description": "The nodes power off when either solid line drops to its dashed cutoff.",
       "gridPos": {
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 60
+        "y": 68
       }
     },
     {
-      "id": 40,
+      "id": 45,
       "type": "timeseries",
       "title": "Power Draw",
       "datasource": {
@@ -4097,11 +4619,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 60
+        "y": 68
       }
     },
     {
-      "id": 41,
+      "id": 46,
       "type": "timeseries",
       "title": "Mains Voltage",
       "datasource": {
@@ -4258,24 +4780,24 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 60
+        "y": 68
       }
     },
     {
       "type": "row",
       "title": "\ud83d\udce6 Workloads & Pods",
-      "id": 42,
+      "id": 47,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 67
+        "y": 75
       },
       "panels": []
     },
     {
-      "id": 43,
+      "id": 48,
       "type": "table",
       "title": "Deployments",
       "datasource": {
@@ -4488,11 +5010,11 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 68
+        "y": 76
       }
     },
     {
-      "id": 44,
+      "id": 49,
       "type": "table",
       "title": "StatefulSets",
       "datasource": {
@@ -4684,11 +5206,11 @@
         "h": 9,
         "w": 6,
         "x": 12,
-        "y": 68
+        "y": 76
       }
     },
     {
-      "id": 45,
+      "id": 50,
       "type": "table",
       "title": "DaemonSets",
       "datasource": {
@@ -4880,11 +5402,11 @@
         "h": 9,
         "w": 6,
         "x": 18,
-        "y": 68
+        "y": 76
       }
     },
     {
-      "id": 46,
+      "id": 51,
       "type": "bargauge",
       "title": "Top Container Restarts",
       "datasource": {
@@ -4951,11 +5473,11 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 77
+        "y": 85
       }
     },
     {
-      "id": 47,
+      "id": 52,
       "type": "table",
       "title": "Containers Not Running",
       "datasource": {
@@ -5068,11 +5590,11 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 77
+        "y": 85
       }
     },
     {
-      "id": 48,
+      "id": 53,
       "type": "timeseries",
       "title": "OOM Kills",
       "datasource": {
@@ -5162,11 +5684,11 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 77
+        "y": 85
       }
     },
     {
-      "id": 49,
+      "id": 54,
       "type": "timeseries",
       "title": "Pod Churn",
       "datasource": {
@@ -5309,11 +5831,11 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 85
+        "y": 93
       }
     },
     {
-      "id": 50,
+      "id": 55,
       "type": "timeseries",
       "title": "Pod Start Latency (p50 / p99)",
       "datasource": {
@@ -5444,24 +5966,24 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 85
+        "y": 93
       }
     },
     {
       "type": "row",
       "title": "\ud83e\udded Namespace Resources",
-      "id": 51,
+      "id": 56,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 92
+        "y": 100
       },
       "panels": []
     },
     {
-      "id": 52,
+      "id": 57,
       "type": "timeseries",
       "title": "CPU by Namespace",
       "datasource": {
@@ -5553,11 +6075,11 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 93
+        "y": 101
       }
     },
     {
-      "id": 53,
+      "id": 58,
       "type": "timeseries",
       "title": "Memory by Namespace",
       "datasource": {
@@ -5647,11 +6169,11 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 93
+        "y": 101
       }
     },
     {
-      "id": 54,
+      "id": 59,
       "type": "bargauge",
       "title": "Top Pods \u2014 CPU",
       "datasource": {
@@ -5718,11 +6240,11 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 101
+        "y": 109
       }
     },
     {
-      "id": 55,
+      "id": 60,
       "type": "bargauge",
       "title": "Top Pods \u2014 Memory",
       "datasource": {
@@ -5789,11 +6311,11 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 101
+        "y": 109
       }
     },
     {
-      "id": 56,
+      "id": 61,
       "type": "piechart",
       "title": "Memory Share by Namespace",
       "datasource": {
@@ -5869,11 +6391,11 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 101
+        "y": 109
       }
     },
     {
-      "id": 57,
+      "id": 62,
       "type": "timeseries",
       "title": "CPU \u2014 Usage vs Requests vs Limits vs Allocatable",
       "datasource": {
@@ -6086,11 +6608,11 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 109
+        "y": 117
       }
     },
     {
-      "id": 58,
+      "id": 63,
       "type": "timeseries",
       "title": "Memory \u2014 Usage vs Requests vs Limits vs Allocatable",
       "datasource": {
@@ -6300,11 +6822,11 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 109
+        "y": 117
       }
     },
     {
-      "id": 59,
+      "id": 64,
       "type": "timeseries",
       "title": "CPU Throttling by Pod",
       "datasource": {
@@ -6393,24 +6915,24 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 116
+        "y": 124
       }
     },
     {
       "type": "row",
       "title": "\ud83c\udf9b  Control Plane",
-      "id": 60,
+      "id": 65,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 123
+        "y": 131
       },
       "panels": []
     },
     {
-      "id": 61,
+      "id": 66,
       "type": "timeseries",
       "title": "API Server \u2014 Request Rate by Verb",
       "datasource": {
@@ -6500,11 +7022,11 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 124
+        "y": 132
       }
     },
     {
-      "id": 62,
+      "id": 67,
       "type": "timeseries",
       "title": "API Server \u2014 Latency",
       "datasource": {
@@ -6663,11 +7185,11 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 124
+        "y": 132
       }
     },
     {
-      "id": 63,
+      "id": 68,
       "type": "timeseries",
       "title": "API Server \u2014 Errors",
       "datasource": {
@@ -6797,11 +7319,11 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 132
+        "y": 140
       }
     },
     {
-      "id": 64,
+      "id": 69,
       "type": "timeseries",
       "title": "API Server \u2014 Inflight Requests",
       "datasource": {
@@ -6919,11 +7441,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 132
+        "y": 140
       }
     },
     {
-      "id": 65,
+      "id": 70,
       "type": "timeseries",
       "title": "etcd \u2014 Client Latency (p99)",
       "datasource": {
@@ -7012,11 +7534,11 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 132
+        "y": 140
       }
     },
     {
-      "id": 66,
+      "id": 71,
       "type": "timeseries",
       "title": "Workqueue Depth",
       "datasource": {
@@ -7104,11 +7626,11 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 139
+        "y": 147
       }
     },
     {
-      "id": 67,
+      "id": 72,
       "type": "timeseries",
       "title": "Workqueue Latency (p99)",
       "datasource": {
@@ -7196,11 +7718,11 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 139
+        "y": 147
       }
     },
     {
-      "id": 68,
+      "id": 73,
       "type": "timeseries",
       "title": "Scheduler",
       "datasource": {
@@ -7360,11 +7882,11 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 146
+        "y": 154
       }
     },
     {
-      "id": 69,
+      "id": 74,
       "type": "timeseries",
       "title": "Kubelet \u2014 Runtime Operations",
       "datasource": {
@@ -7451,11 +7973,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 146
+        "y": 154
       }
     },
     {
-      "id": 70,
+      "id": 75,
       "type": "timeseries",
       "title": "Kubelet \u2014 PLEG Relist (p99)",
       "datasource": {
@@ -7544,26 +8066,26 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 146
+        "y": 154
       }
     },
     {
       "type": "row",
-      "title": "\ud83c\udf10 Network & DNS",
-      "id": 71,
+      "title": "\ud83c\udf10 Network \u2014 $node, and Cluster DNS",
+      "id": 76,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 153
+        "y": 161
       },
       "panels": []
     },
     {
-      "id": 72,
+      "id": 77,
       "type": "timeseries",
-      "title": "Pod Network by Namespace",
+      "title": "Pod Network by Namespace (cluster)",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -7663,13 +8185,13 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 154
+        "y": 162
       }
     },
     {
-      "id": 73,
+      "id": 78,
       "type": "timeseries",
-      "title": "Node NIC by Device",
+      "title": "NIC by Device \u2014 $node",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -7681,7 +8203,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max by (device) (rate(node_network_receive_bytes_total{device!~\"lo|veth.*|cali.*|bond.*|dummy.*|ip6tnl.*|sit.*|teql.*|gre.*|tunl.*|erspan.*\"}[$__rate_interval])) * 8",
+          "expr": "max by (device) (rate(node_network_receive_bytes_total{instance=\"$node\", device!~\"lo|veth.*|cali.*|bond.*|dummy.*|ip6tnl.*|sit.*|teql.*|gre.*|tunl.*|erspan.*\"}[$__rate_interval])) * 8",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -7693,7 +8215,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "-max by (device) (rate(node_network_transmit_bytes_total{device!~\"lo|veth.*|cali.*|bond.*|dummy.*|ip6tnl.*|sit.*|teql.*|gre.*|tunl.*|erspan.*\"}[$__rate_interval])) * 8",
+          "expr": "-max by (device) (rate(node_network_transmit_bytes_total{instance=\"$node\", device!~\"lo|veth.*|cali.*|bond.*|dummy.*|ip6tnl.*|sit.*|teql.*|gre.*|tunl.*|erspan.*\"}[$__rate_interval])) * 8",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -7769,11 +8291,11 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 154
+        "y": 162
       }
     },
     {
-      "id": 74,
+      "id": 79,
       "type": "timeseries",
       "title": "CoreDNS \u2014 Query Rate",
       "datasource": {
@@ -7860,11 +8382,11 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 162
+        "y": 170
       }
     },
     {
-      "id": 75,
+      "id": 80,
       "type": "timeseries",
       "title": "CoreDNS \u2014 Response Codes",
       "datasource": {
@@ -7997,11 +8519,11 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 162
+        "y": 170
       }
     },
     {
-      "id": 76,
+      "id": 81,
       "type": "timeseries",
       "title": "CoreDNS \u2014 Latency",
       "datasource": {
@@ -8131,11 +8653,11 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 162
+        "y": 170
       }
     },
     {
-      "id": 77,
+      "id": 82,
       "type": "gauge",
       "title": "CoreDNS Cache Hit Ratio",
       "datasource": {
@@ -8209,13 +8731,13 @@
         "h": 6,
         "w": 8,
         "x": 0,
-        "y": 169
+        "y": 177
       }
     },
     {
-      "id": 78,
+      "id": 83,
       "type": "timeseries",
-      "title": "Conntrack Utilisation",
+      "title": "Conntrack Utilisation \u2014 $node",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -8227,7 +8749,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 * max(node_nf_conntrack_entries) / max(node_nf_conntrack_entries_limit)",
+          "expr": "100 * max(node_nf_conntrack_entries{instance=\"$node\"}) / max(node_nf_conntrack_entries_limit{instance=\"$node\"})",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -8302,13 +8824,13 @@
         "h": 6,
         "w": 8,
         "x": 8,
-        "y": 169
+        "y": 177
       }
     },
     {
-      "id": 79,
+      "id": 84,
       "type": "timeseries",
-      "title": "NIC Errors & Drops",
+      "title": "NIC Errors & Drops \u2014 $node",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -8320,7 +8842,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(rate(node_network_receive_errs_total{device!~\"lo|veth.*\"}[$__rate_interval]))",
+          "expr": "sum(rate(node_network_receive_errs_total{instance=\"$node\", device!~\"lo|veth.*\"}[$__rate_interval]))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -8332,7 +8854,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(rate(node_network_transmit_errs_total{device!~\"lo|veth.*\"}[$__rate_interval]))",
+          "expr": "sum(rate(node_network_transmit_errs_total{instance=\"$node\", device!~\"lo|veth.*\"}[$__rate_interval]))",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -8344,7 +8866,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(rate(node_network_receive_drop_total{device!~\"lo|veth.*\"}[$__rate_interval]))",
+          "expr": "sum(rate(node_network_receive_drop_total{instance=\"$node\", device!~\"lo|veth.*\"}[$__rate_interval]))",
           "refId": "C",
           "range": true,
           "instant": false,
@@ -8356,7 +8878,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(rate(node_network_transmit_drop_total{device!~\"lo|veth.*\"}[$__rate_interval]))",
+          "expr": "sum(rate(node_network_transmit_drop_total{instance=\"$node\", device!~\"lo|veth.*\"}[$__rate_interval]))",
           "refId": "D",
           "range": true,
           "instant": false,
@@ -8460,24 +8982,24 @@
         "h": 6,
         "w": 8,
         "x": 16,
-        "y": 169
+        "y": 177
       }
     },
     {
       "type": "row",
-      "title": "\ud83d\udcbe Storage",
-      "id": 80,
+      "title": "\ud83d\udcbe Storage \u2014 Cluster Volumes, and Disks on $node",
+      "id": 85,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 175
+        "y": 183
       },
       "panels": []
     },
     {
-      "id": 81,
+      "id": 86,
       "type": "table",
       "title": "Persistent Volumes",
       "datasource": {
@@ -8660,11 +9182,11 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 176
+        "y": 184
       }
     },
     {
-      "id": 82,
+      "id": 87,
       "type": "table",
       "title": "Persistent Volume Claims",
       "datasource": {
@@ -8849,13 +9371,13 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 176
+        "y": 184
       }
     },
     {
-      "id": 83,
+      "id": 88,
       "type": "timeseries",
-      "title": "Filesystem Free Space",
+      "title": "Filesystem Free Space \u2014 $node",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -8867,7 +9389,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max by (mountpoint) (node_filesystem_avail_bytes{fstype!~\"tmpfs|rootfs|ramfs\"})",
+          "expr": "max by (mountpoint) (node_filesystem_avail_bytes{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"})",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -8941,13 +9463,13 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 184
+        "y": 192
       }
     },
     {
-      "id": 84,
+      "id": 89,
       "type": "timeseries",
-      "title": "Disk Latency",
+      "title": "Disk Latency \u2014 $node",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -8959,7 +9481,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max by (device) (rate(node_disk_read_time_seconds_total{device!~\"loop.*\"}[$__rate_interval])) / clamp_min(max by (device) (rate(node_disk_reads_completed_total{device!~\"loop.*\"}[$__rate_interval])), 1)",
+          "expr": "max by (device) (rate(node_disk_read_time_seconds_total{instance=\"$node\", device!~\"loop.*\"}[$__rate_interval])) / clamp_min(max by (device) (rate(node_disk_reads_completed_total{instance=\"$node\", device!~\"loop.*\"}[$__rate_interval])), 1)",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -8971,7 +9493,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max by (device) (rate(node_disk_write_time_seconds_total{device!~\"loop.*\"}[$__rate_interval])) / clamp_min(max by (device) (rate(node_disk_writes_completed_total{device!~\"loop.*\"}[$__rate_interval])), 1)",
+          "expr": "max by (device) (rate(node_disk_write_time_seconds_total{instance=\"$node\", device!~\"loop.*\"}[$__rate_interval])) / clamp_min(max by (device) (rate(node_disk_writes_completed_total{instance=\"$node\", device!~\"loop.*\"}[$__rate_interval])), 1)",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -9075,24 +9597,24 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 184
+        "y": 192
       }
     },
     {
       "type": "row",
-      "title": "\ud83d\udcbd Disk & Volume Usage",
-      "id": 85,
+      "title": "\ud83d\udcbd Disk & Volume Usage \u2014 $node",
+      "id": 90,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 191
+        "y": 199
       },
       "panels": []
     },
     {
-      "id": 86,
+      "id": 91,
       "type": "stat",
       "title": "/var Used",
       "datasource": {
@@ -9106,7 +9628,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(max by (mountpoint) (node_filesystem_size_bytes{mountpoint=\"/var\"})) - max(max by (mountpoint) (node_filesystem_avail_bytes{mountpoint=\"/var\"}))",
+          "expr": "max(max by (mountpoint) (node_filesystem_size_bytes{instance=\"$node\", mountpoint=\"/var\"})) - max(max by (mountpoint) (node_filesystem_avail_bytes{instance=\"$node\", mountpoint=\"/var\"}))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -9160,11 +9682,11 @@
         "h": 4,
         "w": 4,
         "x": 0,
-        "y": 192
+        "y": 200
       }
     },
     {
-      "id": 87,
+      "id": 92,
       "type": "stat",
       "title": "PV Store Used",
       "datasource": {
@@ -9178,7 +9700,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max(max by (mountpoint) (node_filesystem_size_bytes{mountpoint=\"/var/mnt/local\"})) - max(max by (mountpoint) (node_filesystem_avail_bytes{mountpoint=\"/var/mnt/local\"}))",
+          "expr": "max(max by (mountpoint) (node_filesystem_size_bytes{instance=\"$node\", mountpoint=\"/var/mnt/local\"})) - max(max by (mountpoint) (node_filesystem_avail_bytes{instance=\"$node\", mountpoint=\"/var/mnt/local\"}))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -9232,11 +9754,11 @@
         "h": 4,
         "w": 4,
         "x": 4,
-        "y": 192
+        "y": 200
       }
     },
     {
-      "id": 88,
+      "id": 93,
       "type": "stat",
       "title": "PVC Requested",
       "datasource": {
@@ -9250,7 +9772,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes))",
+          "expr": "(sum(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes) and on (namespace, persistentvolumeclaim) (kube_pod_spec_volumes_persistentvolumeclaims_info * on (namespace, pod) group_left (node) kube_pod_info{node=\"$node\"})) or vector(0))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -9299,16 +9821,16 @@
           "titleSize": 13
         }
       },
-      "description": "Sum of storage requested by every PVC.",
+      "description": "Storage requested by the PVCs that pods on $node have mounted.",
       "gridPos": {
         "h": 4,
         "w": 4,
         "x": 8,
-        "y": 192
+        "y": 200
       }
     },
     {
-      "id": 89,
+      "id": 94,
       "type": "stat",
       "title": "Requested vs PV Store",
       "datasource": {
@@ -9322,7 +9844,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 * sum(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes)) / max(max by (mountpoint) (node_filesystem_size_bytes{mountpoint=\"/var/mnt/local\"}))",
+          "expr": "100 * (sum(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes) and on (namespace, persistentvolumeclaim) (kube_pod_spec_volumes_persistentvolumeclaims_info * on (namespace, pod) group_left (node) kube_pod_info{node=\"$node\"})) or vector(0)) / max(max by (mountpoint) (node_filesystem_size_bytes{instance=\"$node\", mountpoint=\"/var/mnt/local\"}))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -9383,11 +9905,11 @@
         "h": 4,
         "w": 4,
         "x": 12,
-        "y": 192
+        "y": 200
       }
     },
     {
-      "id": 90,
+      "id": 95,
       "type": "stat",
       "title": "PV Store \u2014 Days to Full",
       "datasource": {
@@ -9401,7 +9923,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "clamp_max(max by (mountpoint) (node_filesystem_avail_bytes{mountpoint=\"/var/mnt/local\"}) / clamp_min(-deriv((max by (mountpoint) (node_filesystem_avail_bytes{mountpoint=\"/var/mnt/local\"}))[6h:5m]), 1e-9) / 86400, 365)",
+          "expr": "clamp_max(max by (mountpoint) (node_filesystem_avail_bytes{instance=\"$node\", mountpoint=\"/var/mnt/local\"}) / clamp_min(-deriv((max by (mountpoint) (node_filesystem_avail_bytes{instance=\"$node\", mountpoint=\"/var/mnt/local\"}))[6h:5m]), 1e-9) / 86400, 365)",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -9479,11 +10001,11 @@
         "h": 4,
         "w": 4,
         "x": 16,
-        "y": 192
+        "y": 200
       }
     },
     {
-      "id": 91,
+      "id": 96,
       "type": "stat",
       "title": "/var \u2014 Days to Full",
       "datasource": {
@@ -9497,7 +10019,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "clamp_max(max by (mountpoint) (node_filesystem_avail_bytes{mountpoint=\"/var\"}) / clamp_min(-deriv((max by (mountpoint) (node_filesystem_avail_bytes{mountpoint=\"/var\"}))[6h:5m]), 1e-9) / 86400, 365)",
+          "expr": "clamp_max(max by (mountpoint) (node_filesystem_avail_bytes{instance=\"$node\", mountpoint=\"/var\"}) / clamp_min(-deriv((max by (mountpoint) (node_filesystem_avail_bytes{instance=\"$node\", mountpoint=\"/var\"}))[6h:5m]), 1e-9) / 86400, 365)",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -9575,11 +10097,11 @@
         "h": 4,
         "w": 4,
         "x": 20,
-        "y": 192
+        "y": 200
       }
     },
     {
-      "id": 92,
+      "id": 97,
       "type": "table",
       "title": "Filesystems",
       "datasource": {
@@ -9593,7 +10115,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max by (mountpoint, device, fstype) (node_filesystem_size_bytes{fstype!~\"tmpfs|rootfs|ramfs\"})",
+          "expr": "max by (mountpoint, device, fstype) (node_filesystem_size_bytes{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"})",
           "refId": "A",
           "range": false,
           "instant": true,
@@ -9606,7 +10128,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "(max by (mountpoint, device, fstype) (node_filesystem_size_bytes{fstype!~\"tmpfs|rootfs|ramfs\"}) - max by (mountpoint, device, fstype) (node_filesystem_avail_bytes{fstype!~\"tmpfs|rootfs|ramfs\"}))",
+          "expr": "(max by (mountpoint, device, fstype) (node_filesystem_size_bytes{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"}) - max by (mountpoint, device, fstype) (node_filesystem_avail_bytes{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"}))",
           "refId": "B",
           "range": false,
           "instant": true,
@@ -9619,7 +10141,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max by (mountpoint, device, fstype) (node_filesystem_avail_bytes{fstype!~\"tmpfs|rootfs|ramfs\"})",
+          "expr": "max by (mountpoint, device, fstype) (node_filesystem_avail_bytes{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"})",
           "refId": "C",
           "range": false,
           "instant": true,
@@ -9632,7 +10154,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 * (max by (mountpoint, device, fstype) (node_filesystem_size_bytes{fstype!~\"tmpfs|rootfs|ramfs\"}) - max by (mountpoint, device, fstype) (node_filesystem_avail_bytes{fstype!~\"tmpfs|rootfs|ramfs\"})) / max by (mountpoint, device, fstype) (node_filesystem_size_bytes{fstype!~\"tmpfs|rootfs|ramfs\"})",
+          "expr": "100 * (max by (mountpoint, device, fstype) (node_filesystem_size_bytes{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"}) - max by (mountpoint, device, fstype) (node_filesystem_avail_bytes{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"})) / max by (mountpoint, device, fstype) (node_filesystem_size_bytes{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"})",
           "refId": "D",
           "range": false,
           "instant": true,
@@ -9645,7 +10167,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - max by (mountpoint, device, fstype) (node_filesystem_files_free{fstype!~\"tmpfs|rootfs|ramfs\"}) / max by (mountpoint, device, fstype) (node_filesystem_files{fstype!~\"tmpfs|rootfs|ramfs\"}))",
+          "expr": "100 * (1 - max by (mountpoint, device, fstype) (node_filesystem_files_free{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"}) / max by (mountpoint, device, fstype) (node_filesystem_files{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"}))",
           "refId": "E",
           "range": false,
           "instant": true,
@@ -9770,7 +10292,7 @@
           "fields": ""
         }
       },
-      "description": "Every real filesystem on the node.",
+      "description": "Every real filesystem on $node.",
       "transformations": [
         {
           "id": "organize",
@@ -9823,13 +10345,13 @@
         "h": 6,
         "w": 12,
         "x": 0,
-        "y": 196
+        "y": 204
       }
     },
     {
-      "id": 93,
+      "id": 98,
       "type": "bargauge",
-      "title": "PVC Requested by Claim",
+      "title": "PVC Requested by Claim (cluster)",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -9895,13 +10417,13 @@
         "h": 6,
         "w": 6,
         "x": 12,
-        "y": 196
+        "y": 204
       }
     },
     {
-      "id": 94,
+      "id": 99,
       "type": "piechart",
-      "title": "Requested Storage by Namespace",
+      "title": "Requested Storage by Namespace (cluster)",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -9975,11 +10497,11 @@
         "h": 6,
         "w": 6,
         "x": 18,
-        "y": 196
+        "y": 204
       }
     },
     {
-      "id": 95,
+      "id": 100,
       "type": "timeseries",
       "title": "Filesystem Used vs Size",
       "datasource": {
@@ -9993,7 +10515,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "(max by (mountpoint) (node_filesystem_size_bytes{fstype!~\"tmpfs|rootfs|ramfs\"}) - max by (mountpoint) (node_filesystem_avail_bytes{fstype!~\"tmpfs|rootfs|ramfs\"}))",
+          "expr": "(max by (mountpoint) (node_filesystem_size_bytes{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"}) - max by (mountpoint) (node_filesystem_avail_bytes{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"}))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -10005,7 +10527,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max by (mountpoint) (node_filesystem_size_bytes{fstype!~\"tmpfs|rootfs|ramfs\"})",
+          "expr": "max by (mountpoint) (node_filesystem_size_bytes{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"})",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -10135,11 +10657,11 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 202
+        "y": 210
       }
     },
     {
-      "id": 96,
+      "id": 101,
       "type": "timeseries",
       "title": "Filesystem Growth Rate",
       "datasource": {
@@ -10153,7 +10675,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "deriv(((max by (mountpoint) (node_filesystem_size_bytes{fstype!~\"tmpfs|rootfs|ramfs\"}) - max by (mountpoint) (node_filesystem_avail_bytes{fstype!~\"tmpfs|rootfs|ramfs\"})))[1h:1m]) * 3600",
+          "expr": "deriv(((max by (mountpoint) (node_filesystem_size_bytes{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"}) - max by (mountpoint) (node_filesystem_avail_bytes{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"})))[1h:1m]) * 3600",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -10260,11 +10782,11 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 202
+        "y": 210
       }
     },
     {
-      "id": 97,
+      "id": 102,
       "type": "timeseries",
       "title": "Inode Usage",
       "datasource": {
@@ -10278,7 +10800,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - max by (mountpoint) (node_filesystem_files_free{fstype!~\"tmpfs|rootfs|ramfs\"}) / max by (mountpoint) (node_filesystem_files{fstype!~\"tmpfs|rootfs|ramfs\"}))",
+          "expr": "100 * (1 - max by (mountpoint) (node_filesystem_files_free{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"}) / max by (mountpoint) (node_filesystem_files{instance=\"$node\", fstype!~\"tmpfs|rootfs|ramfs\"}))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -10385,11 +10907,11 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 202
+        "y": 210
       }
     },
     {
-      "id": 98,
+      "id": 103,
       "type": "timeseries",
       "title": "Disk Throughput by Device",
       "datasource": {
@@ -10403,7 +10925,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max by (device) (rate(node_disk_read_bytes_total{device!~\"loop.*\"}[$__rate_interval]))",
+          "expr": "max by (device) (rate(node_disk_read_bytes_total{instance=\"$node\", device!~\"loop.*\"}[$__rate_interval]))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -10415,7 +10937,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "-max by (device) (rate(node_disk_written_bytes_total{device!~\"loop.*\"}[$__rate_interval]))",
+          "expr": "-max by (device) (rate(node_disk_written_bytes_total{instance=\"$node\", device!~\"loop.*\"}[$__rate_interval]))",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -10520,11 +11042,11 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 210
+        "y": 218
       }
     },
     {
-      "id": 99,
+      "id": 104,
       "type": "timeseries",
       "title": "Bytes Written per Day",
       "datasource": {
@@ -10538,7 +11060,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "max by (device) (increase(node_disk_written_bytes_total{device!~\"loop.*\"}[24h]))",
+          "expr": "max by (device) (increase(node_disk_written_bytes_total{instance=\"$node\", device!~\"loop.*\"}[24h]))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -10614,13 +11136,13 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 210
+        "y": 218
       }
     },
     {
-      "id": 100,
+      "id": 105,
       "type": "timeseries",
-      "title": "Container Disk I/O by Namespace",
+      "title": "Container Disk I/O by Namespace (cluster)",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -10721,24 +11243,24 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 210
+        "y": 218
       }
     },
     {
       "type": "row",
       "title": "\ud83d\udd2d Observability Health",
-      "id": 101,
+      "id": 106,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 217
+        "y": 225
       },
       "panels": []
     },
     {
-      "id": 102,
+      "id": 107,
       "type": "state-timeline",
       "title": "Scrape Target Health",
       "datasource": {
@@ -10829,11 +11351,11 @@
         "h": 16,
         "w": 24,
         "x": 0,
-        "y": 218
+        "y": 226
       }
     },
     {
-      "id": 103,
+      "id": 108,
       "type": "timeseries",
       "title": "Scrape Duration by Job",
       "datasource": {
@@ -10923,11 +11445,11 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 234
+        "y": 242
       }
     },
     {
-      "id": 104,
+      "id": 109,
       "type": "timeseries",
       "title": "VictoriaMetrics Ingestion",
       "datasource": {
@@ -11060,7 +11582,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 234
+        "y": 242
       }
     }
   ],

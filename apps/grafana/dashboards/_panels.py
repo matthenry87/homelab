@@ -5,6 +5,7 @@ Extracted from build_talos_k8s_cluster.py so build_networking.py can reuse the s
 helpers and palette - two dashboards that read as one system. The extraction is
 verified by regenerating talos-k8s-cluster.json and checking it is byte-identical.
 """
+import re
 
 DS = {"type": "prometheus", "uid": "victoriametrics"}
 
@@ -307,3 +308,16 @@ def ovr_regex(rx, props):
 
 NS = 'namespace=~"$namespace"'
 RI = "$__rate_interval"
+
+
+def scope_to_node(panels):
+    """Limit every node_* selector in these panels to the dashboard's $node picker.
+
+    `instance` is the node name on node-exporter series. kube_node_* and the rest are
+    left alone, so it is safe to run over panels that are not about a node.
+    """
+    for p in panels:
+        for t in p.get("targets", []):
+            t["expr"] = re.sub(
+                r"(?<![a-zA-Z0-9_:])(node_[a-zA-Z0-9_]+)(\{)?",
+                lambda m: m[1] + '{instance="$node"' + (", " if m[2] else "}"), t["expr"])
