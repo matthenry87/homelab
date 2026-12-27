@@ -1,37 +1,50 @@
 #!/usr/bin/env python3
 """Generate the Talos Kubernetes cluster dashboard JSON for Grafana 12.4."""
 import json
+import re
 
 from _panels import *   # noqa: F403 - panel builders, palette, Layout, THR, fixed, ...
 
 L = Layout()
 
+# Two nodes, so an unscoped max() or avg() over node_* mixes them. The hero tiles and gauges
+# take the WORST node, the Nodes row draws both, and every panel after it is pinned to the
+# $node picker by scope_to_node() at the bottom of this file. `instance` is the node name.
+CPU_PCT = '100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval])))'
+MEM_PCT = "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)"
+TEMP_F = 'node_hwmon_temp_celsius{chip=~"platform_coretemp.*"} * 9 / 5 + 32'
+def disk_pct(mount):
+    return (f'100 - 100 * node_filesystem_avail_bytes{{mountpoint="{mount}"}} '
+            f'/ node_filesystem_size_bytes{{mountpoint="{mount}"}}')
+
 # ─────────────────────────── HERO ───────────────────────────
 pct_thr = THR(("#34D399", None), ("#FBBF24", 70), ("#FB923C", 85), ("#F87171", 93))
 
 L.add([
-    (stat("CLUSTER", [('sum(kube_node_status_condition{condition="Ready",status="true"})', "")],
+    (stat("CLUSTER", [('sum(kube_node_status_condition{condition="Ready",status="true"}) / count(kube_node_info)', "")],
           graph="none", colormode="background", textsize=30, textmode="value",
-          mappings=[{"type": "range", "options": {"from": 1, "to": 9999,
-                     "result": {"text": "HEALTHY", "color": GREEN, "index": 0}}},
-                    {"type": "value", "options": {"0": {"text": "DOWN", "color": RED, "index": 1}}}],
-          desc="Nodes reporting Ready=true"), 3, 4),
+          mappings=[{"type": "value", "options": {
+                        "0": {"text": "DOWN", "color": RED, "index": 0},
+                        "1": {"text": "HEALTHY", "color": GREEN, "index": 1}}},
+                    {"type": "range", "options": {"from": 0.001, "to": 0.999,
+                     "result": {"text": "DEGRADED", "color": AMBER, "index": 2}}}],
+          desc="Share of nodes that are Ready. DEGRADED means at least one is not."), 3, 4),
     (stat("Kubernetes", [('max by (kubelet_version) (kube_node_info)', "{{kubelet_version}}")],
           graph="none", textmode="name", textsize=30, color=fixed(BLUE),
-          desc="kubelet version reported by the node"), 3, 4),
-    (stat("Uptime", [("max(node_time_seconds - node_boot_time_seconds)", "")],
+          desc="kubelet version reported by the nodes. Two versions means an upgrade is half done."), 3, 4),
+    (stat("Uptime", [("min(node_time_seconds - node_boot_time_seconds)", "")],
           unit="s", graph="none", textsize=30, color=fixed(CYAN),
-          desc="Time since the node booted"), 3, 4),
+          desc="Time since the most recent boot of any node"), 3, 4),
     (stat("Running Pods", [('sum(kube_pod_status_phase{phase="Running"})', "")],
           graph="area", textsize=36, color=fixed(VIOLET)), 3, 4),
     (stat("Containers", [("sum(kube_pod_container_status_running)", "")],
           graph="area", textsize=36, color=fixed(TEAL)), 3, 4),
-    (stat("CPU", [('100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval])))', "")],
+    (stat("CPU", [(f"max({CPU_PCT})", "")],
           unit="percent", decimals=1, graph="area", textsize=36,
-          color={"mode": "thresholds"}, thresholds=pct_thr), 3, 4),
-    (stat("Memory", [("100 * (1 - max(node_memory_MemAvailable_bytes) / max(node_memory_MemTotal_bytes))", "")],
+          color={"mode": "thresholds"}, thresholds=pct_thr, desc="The busiest node"), 3, 4),
+    (stat("Memory", [(f"max({MEM_PCT})", "")],
           unit="percent", decimals=1, graph="area", textsize=36,
-          color={"mode": "thresholds"}, thresholds=pct_thr), 3, 4),
+          color={"mode": "thresholds"}, thresholds=pct_thr, desc="The fullest node"), 3, 4),
     (stat("Restarts 24h", [("sum(changes_prometheus(kube_pod_container_status_restarts_total[24h])) or vector(0)", "")],
           decimals=0, graph="area", textsize=36, color={"mode": "thresholds"},
           thresholds=THR((GREEN, None), (AMBER, 5), (RED, 25)),
@@ -49,29 +62,48 @@ L.add([
 
 L.add([
     (gauge("CPU Utilisation",
-           [('100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval])))', "")],
-           thresholds=pct_thr), 4, 5),
+           [(f"max({CPU_PCT})", "")],
+           thresholds=pct_thr, desc="The worst node. The Nodes row below shows each one."), 4, 5),
     (gauge("Memory Utilisation",
-           [("100 * (1 - max(node_memory_MemAvailable_bytes) / max(node_memory_MemTotal_bytes))", "")],
-           thresholds=pct_thr), 4, 5),
+           [(f"max({MEM_PCT})", "")],
+           thresholds=pct_thr, desc="The worst node. The Nodes row below shows each one."), 4, 5),
     (gauge("Root /var",
-           [('100 - 100 * max(node_filesystem_avail_bytes{mountpoint="/var"}) / max(node_filesystem_size_bytes{mountpoint="/var"})', "")],
-           thresholds=pct_thr), 4, 5),
+           [(f"max({disk_pct('/var')})", "")],
+           thresholds=pct_thr, desc="The worst node. The Nodes row below shows each one."), 4, 5),
     (gauge("PV Store /var/mnt/local",
-           [('100 - 100 * max(node_filesystem_avail_bytes{mountpoint="/var/mnt/local"}) / max(node_filesystem_size_bytes{mountpoint="/var/mnt/local"})', "")],
-           thresholds=pct_thr), 4, 5),
+           [(f"max({disk_pct('/var/mnt/local')})", "")],
+           thresholds=pct_thr, desc="The worst node. The Nodes row below shows each one."), 4, 5),
     (gauge("CPU Package Temp",
-           [('max(node_hwmon_temp_celsius{chip=~"platform_coretemp.*"}) * 9 / 5 + 32', "")],
-           unit="fahrenheit", minv=32, maxv=212, decimals=0,
+           [(f"max({TEMP_F})", "")],
+           desc="The worst node. The Nodes row below shows each one.", unit="fahrenheit", minv=32, maxv=212, decimals=0,
            thresholds=THR((CYAN, None), (GREEN, 113), (AMBER, 158), (RED, 185))), 4, 5),
     (gauge("NVMe Temp",
            [('max(node_hwmon_temp_celsius{chip=~"nvme.*"}) * 9 / 5 + 32', "")],
-           unit="fahrenheit", minv=32, maxv=212, decimals=0,
+           desc="The worst node. The Nodes row below shows each one.", unit="fahrenheit", minv=32, maxv=212, decimals=0,
            thresholds=THR((CYAN, None), (GREEN, 104), (AMBER, 140), (RED, 167))), 4, 5),
 ])
 
-# ─────────────────────── CLUSTER PULSE ───────────────────────
-L.row("⚡ Cluster Pulse")
+# ─────────────────────── NODES ───────────────────────
+L.row("🖧  Nodes")
+NODE_COLORS = [ovr_name("talos-m920q", {"color": fixed(VIOLET)}),
+               ovr_name("talos-worker1", {"color": fixed(CYAN)})]
+def by_node(expr):
+    return [(f"max by (instance) ({expr})", "{{instance}}")]
+L.add([
+    (ts("CPU", by_node(CPU_PCT), unit="percent", minv=0, decimals=1, overrides=NODE_COLORS), 6, 7),
+    (ts("Memory", by_node(MEM_PCT), unit="percent", minv=0, decimals=1, overrides=NODE_COLORS), 6, 7),
+    (ts("PV Store Used", by_node(disk_pct("/var/mnt/local")), unit="percent", minv=0, decimals=1,
+        overrides=NODE_COLORS,
+        desc="/var/mnt/local on each node. A local-path volume stays on the node it was made on."), 6, 7),
+    (ts("CPU Temperature", by_node(TEMP_F), unit="fahrenheit", decimals=0,
+        overrides=NODE_COLORS), 6, 7),
+])
+
+# Every node_* query from here on is limited to $node by scope_to_node().
+FIRST_SCOPED = len(L.panels)
+
+# ─────────────────────── PULSE ───────────────────────
+L.row("⚡ Pulse — $node")
 L.add([
     (ts("CPU by Mode", [
         ('avg by (mode) (rate(node_cpu_seconds_total{mode!="idle"}[$__rate_interval]))', "{{mode}}")],
@@ -101,7 +133,7 @@ L.add([
             ovr_name("5m", {"color": fixed(BLUE)}),
             ovr_name("15m", {"color": fixed(CYAN)})],
         desc="Load above the dashed core count means tasks are queueing for CPU."), 8, 7),
-    (ts("Pods by Phase", [
+    (ts("Pods by Phase (cluster)", [
         ("sum by (phase) (kube_pod_status_phase)", "{{phase}}")],
         stack=True, fill=45, decimals=0,
         overrides=[ovr_name("Running", {"color": fixed(GREEN)}),
@@ -119,7 +151,7 @@ L.add([
 ])
 
 # ─────────────────────── NODE & HARDWARE ───────────────────────
-L.row("🖥  Node & Hardware")
+L.row("🖥  Hardware — $node")
 L.add([
     (bargauge("CPU per Core", [
         ('100 * (1 - max by (cpu) (rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval])))', "core {{cpu}}")],
@@ -207,20 +239,20 @@ L.add([
               "1": {"text": "ON BATTERY", "color": AMBER, "index": 1},
               "2": {"text": "RECHARGING", "color": BLUE, "index": 2},
               "3": {"text": "LOW BATTERY", "color": RED, "index": 3}}}],
-          desc="LOW BATTERY means on battery and past a cutoff, so the node is shutting down. "
+          desc="LOW BATTERY means on battery and past a cutoff, so the nodes are shutting down. "
                "RECHARGING means mains is back but the battery is still below a cutoff."), 4, 4),
     (stat("Battery", [(f"max({UPS}battery_charge)", "")], unit="percent", decimals=0,
           textsize=36, color={"mode": "thresholds"},
           thresholds=THR((RED, None), (AMBER, 31), (GREEN, 80)),
-          desc="The node shuts down at 30%, or at 15 minutes of runtime if that comes first."), 4, 4),
+          desc="The nodes shut down at 30%, or at 15 minutes of runtime if that comes first."), 4, 4),
     (stat("Runtime Left", [(f"max({UPS}battery_runtime)", "")], unit="s", decimals=0,
           textsize=36, color={"mode": "thresholds"},
           thresholds=THR((RED, None), (AMBER, 901), (GREEN, 1800)),
-          desc="The UPS's own estimate at the current load, down to an empty battery. The node "
-               "shuts down before that."), 4, 4),
+          desc="The UPS's own estimate at the current load, down to an empty battery. The nodes "
+               "shut down before that."), 4, 4),
     (stat("Power Draw", [(f"max({UPS}ups_realpower)", "")], unit="watt", decimals=0,
           textsize=36, color=fixed(VIOLET),
-          desc="Everything plugged into the UPS, not just the node."), 4, 4),
+          desc="Everything plugged into the UPS, not just the nodes."), 4, 4),
     (stat("Energy per Day", [(f"max(avg_over_time({UPS}ups_realpower[24h])) * 24 / 1000", "")],
           unit="kwatth", decimals=2, graph="none", textsize=36, color=fixed(CYAN),
           desc="Average draw over the last 24 hours, scaled to a full day."), 4, 4),
@@ -228,7 +260,7 @@ L.add([
           [(f'60 * count_over_time((max({UPS}ups_status{{flag="OB"}}) == 1)[30d:1m]) or vector(0)', "")],
           unit="s", decimals=0, graph="none", textsize=36, color=fixed(ORANGE),
           desc="Counted from one sample a minute, so a flicker shorter than that can be missed, "
-               "and so can any time the node was off."), 4, 4),
+               "and so can any time talos-m920q was off."), 4, 4),
 ])
 L.add([
     (ts("Battery Charge & Runtime", [
@@ -245,7 +277,7 @@ L.add([
             ovr_name("runtime cutoff", {"color": fixed(CYAN), "unit": "s", "custom.axisPlacement": "right",
                                         "custom.fillOpacity": 0, "custom.lineWidth": 1,
                                         "custom.lineStyle": {"fill": "dash", "dash": [10, 10]}})],
-        desc="The node powers off when either solid line drops to its dashed cutoff."), 8, 7),
+        desc="The nodes power off when either solid line drops to its dashed cutoff."), 8, 7),
     (ts("Power Draw", [
         (f"max({UPS}ups_realpower)", "watts"),
         (f"max({UPS}ups_load)", "load")],
@@ -513,15 +545,15 @@ L.add([
 ])
 
 # ─────────────────────── NETWORK & DNS ───────────────────────
-L.row("🌐 Network & DNS")
+L.row("🌐 Network — $node, and Cluster DNS")
 L.add([
-    (ts("Pod Network by Namespace", [
+    (ts("Pod Network by Namespace (cluster)", [
         ("sum by (namespace) (rate(container_network_receive_bytes_total{" + NS + "}[$__rate_interval])) * 8",
          "rx {{namespace}}"),
         ("-sum by (namespace) (rate(container_network_transmit_bytes_total{" + NS + "}[$__rate_interval])) * 8",
          "tx {{namespace}}")],
         unit="bps", fill=30, legend="table", placement="right", calcs=["mean", "max"]), 12, 8),
-    (ts("Node NIC by Device", [
+    (ts("NIC by Device — $node", [
         ('max by (device) (rate(node_network_receive_bytes_total{device!~"lo|veth.*|cali.*|bond.*|dummy.*|ip6tnl.*|sit.*|teql.*|gre.*|tunl.*|erspan.*"}[$__rate_interval])) * 8', "rx {{device}}"),
         ('-max by (device) (rate(node_network_transmit_bytes_total{device!~"lo|veth.*|cali.*|bond.*|dummy.*|ip6tnl.*|sit.*|teql.*|gre.*|tunl.*|erspan.*"}[$__rate_interval])) * 8', "tx {{device}}")],
         unit="bps", fill=25, legend="table", placement="right", calcs=["mean", "max"]), 12, 8),
@@ -552,10 +584,10 @@ L.add([
              "authoritatively by CoreDNS's kubernetes plugin and count as cache MISSES, "
              "so only forwarded/external queries can ever hit cache. A low ratio is "
              "normal here."), 8, 6),
-    (ts("Conntrack Utilisation", [
+    (ts("Conntrack Utilisation — $node", [
         ("100 * max(node_nf_conntrack_entries) / max(node_nf_conntrack_entries_limit)", "used")],
         unit="percent", fill=25, maxv=100, color=fixed(TEAL)), 8, 6),
-    (ts("NIC Errors & Drops", [
+    (ts("NIC Errors & Drops — $node", [
         ('sum(rate(node_network_receive_errs_total{device!~"lo|veth.*"}[$__rate_interval]))', "rx errors"),
         ('sum(rate(node_network_transmit_errs_total{device!~"lo|veth.*"}[$__rate_interval]))', "tx errors"),
         ('sum(rate(node_network_receive_drop_total{device!~"lo|veth.*"}[$__rate_interval]))', "rx drops"),
@@ -566,7 +598,7 @@ L.add([
 ])
 
 # ─────────────────────── STORAGE ───────────────────────
-L.row("💾 Storage")
+L.row("💾 Storage — Cluster Volumes, and Disks on $node")
 L.add([
     (table("Persistent Volumes", [
         ("kube_persistentvolume_capacity_bytes", "", {"instant": True, "fmt": "table"}),
@@ -594,12 +626,12 @@ L.add([
         sortby="Requested"), 12, 8),
 ])
 L.add([
-    (ts("Filesystem Free Space", [
+    (ts("Filesystem Free Space — $node", [
         ('max by (mountpoint) (node_filesystem_avail_bytes{fstype!~"tmpfs|rootfs|ramfs"})', "{{mountpoint}}")],
         unit="bytes", fill=15,
         desc="Local-path PVs live on /var/mnt/local. Per-PVC usage is not available — the "
              "kubelet volume-stats endpoint is not scraped."), 12, 7),
-    (ts("Disk Latency", [
+    (ts("Disk Latency — $node", [
         ('max by (device) (rate(node_disk_read_time_seconds_total{device!~"loop.*"}[$__rate_interval])) / '
          'clamp_min(max by (device) (rate(node_disk_reads_completed_total{device!~"loop.*"}[$__rate_interval])), 1)', "read"),
         ('max by (device) (rate(node_disk_write_time_seconds_total{device!~"loop.*"}[$__rate_interval])) / '
@@ -618,6 +650,12 @@ PVS = 'mountpoint="/var/mnt/local"'
 def fsm(metric, sel=FS, by="mountpoint"):
     return f"max by ({by}) ({metric}{{{sel}}})"
 
+# Only the claims mounted by pods on $node: a local-path volume lives on one node's disk, so
+# comparing the whole cluster's claims with one node's PV store would be meaningless.
+PVC_ON_NODE = ("(sum(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes) "
+               "and on (namespace, persistentvolumeclaim) (kube_pod_spec_volumes_persistentvolumeclaims_info "
+               '* on (namespace, pod) group_left (node) kube_pod_info{node="$node"})) or vector(0))')
+
 USED = f"({fsm('node_filesystem_size_bytes')} - {fsm('node_filesystem_avail_bytes')})"
 DAYS_TO_FULL = (
     f"clamp_max({fsm('node_filesystem_avail_bytes')} / clamp_min(-deriv(({fsm('node_filesystem_avail_bytes')})[6h:5m]), 1e-9) / 86400, 365)")
@@ -625,7 +663,7 @@ days_map = [{"type": "range", "options": {"from": 365, "to": 1e12,
              "result": {"text": "stable", "color": GREEN, "index": 0}}}]
 days_thr = THR((RED, None), (ORANGE, 7), (AMBER, 30), (GREEN, 90))
 
-L.row("💽 Disk & Volume Usage")
+L.row("💽 Disk & Volume Usage — $node")
 L.add([
     (stat("/var Used", [(f"max({fsm('node_filesystem_size_bytes', 'mountpoint=\"/var\"')}) - max({fsm('node_filesystem_avail_bytes', 'mountpoint=\"/var\"')})", "")],
           unit="bytes", decimals=1, graph="area", textsize=30, color=fixed(BLUE),
@@ -633,11 +671,11 @@ L.add([
     (stat("PV Store Used", [(f"max({fsm('node_filesystem_size_bytes', PVS)}) - max({fsm('node_filesystem_avail_bytes', PVS)})", "")],
           unit="bytes", decimals=1, graph="area", textsize=30, color=fixed(VIOLET),
           desc="/var/mnt/local: every local-path PersistentVolume lives here."), 4, 4),
-    (stat("PVC Requested", [("sum(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes))", "")],
+    (stat("PVC Requested", [(PVC_ON_NODE, "")],
           unit="bytes", decimals=1, graph="none", textsize=30, color=fixed(CYAN),
-          desc="Sum of storage requested by every PVC."), 4, 4),
+          desc="Storage requested by the PVCs that pods on $node have mounted."), 4, 4),
     (stat("Requested vs PV Store", [(
-          "100 * sum(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes)) / "
+          f"100 * {PVC_ON_NODE} / "
           f"max({fsm('node_filesystem_size_bytes', PVS)})", "")],
           unit="percent", decimals=0, graph="none", textsize=30,
           color={"mode": "thresholds"},
@@ -679,8 +717,8 @@ L.add([
                                       "color": {"mode": "continuous-GrYlRd"}}),
                    ovr_name("FS", {"custom.width": 60}),
                    ovr_name("Device", {"custom.width": 130})],
-        desc="Every real filesystem on the node."), 12, 6),
-    (bargauge("PVC Requested by Claim", [
+        desc="Every real filesystem on $node."), 12, 6),
+    (bargauge("PVC Requested by Claim (cluster)", [
         ("sort_desc(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes))",
          "{{namespace}}/{{persistentvolumeclaim}}")],
         unit="bytes", decimals=0, display="gradient", color={"mode": "continuous-BlPu"},
@@ -688,7 +726,7 @@ L.add([
              "/var/mnt/local, so the kubelet reports no per-volume usage for them "
              "(kubelet_volume_stats_* is empty). Actual consumption is only visible for the "
              "PV store as a whole."), 6, 6),
-    (piechart("Requested Storage by Namespace", [
+    (piechart("Requested Storage by Namespace (cluster)", [
         ("sum by (namespace) (max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes))",
          "{{namespace}}")],
         unit="bytes"), 6, 6),
@@ -731,7 +769,7 @@ L.add([
         ('max by (device) (increase(node_disk_written_bytes_total{device!~"loop.*"}[24h]))', "{{device}}")],
         unit="bytes", fill=20, color=fixed(ORANGE), decimals=1,
         desc="Rolling 24h write volume. Useful against the NVMe's TBW endurance rating."), 8, 7),
-    (ts("Container Disk I/O by Namespace", [
+    (ts("Container Disk I/O by Namespace (cluster)", [
         ('sum by (namespace) (rate(container_fs_writes_bytes_total{' + NS + '}[$__rate_interval]))', "write {{namespace}}"),
         ('-sum by (namespace) (rate(container_fs_reads_bytes_total{' + NS + '}[$__rate_interval]))', "read {{namespace}}")],
         unit="Bps", fill=25, legend="table", placement="right", calcs=["mean", "max"],
@@ -765,10 +803,21 @@ L.add([
                                               "custom.axisPlacement": "right"})]), 12, 7),
 ])
 
+
+def scope_to_node(expr):
+    """Add instance="$node" to every node_* selector. kube_node_* and the rest are untouched."""
+    return re.sub(r"(?<![a-zA-Z0-9_:])(node_[a-zA-Z0-9_]+)(\{)?",
+                  lambda m: m[1] + '{instance="$node"' + (", " if m[2] else "}"), expr)
+
+
+for panel in L.panels[FIRST_SCOPED:]:
+    for target in panel.get("targets", []):
+        target["expr"] = scope_to_node(target["expr"])
+
 dashboard = {
     "uid": "talos-k8s-cluster",
     "title": "Talos Kubernetes — Cluster Command Center",
-    "description": "Full-stack view of the single-node Talos cluster: node hardware, UPS, "
+    "description": "Full-stack view of the two-node Talos cluster: node hardware, UPS, "
                    "workloads, namespace resources, control plane, network, storage and "
                    "the monitoring pipeline itself.",
     "tags": ["kubernetes", "talos", "infrastructure"],
