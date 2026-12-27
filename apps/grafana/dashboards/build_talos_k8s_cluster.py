@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Generate the Talos Kubernetes cluster dashboard JSON for Grafana 12.4."""
 import json
-import re
 
 from _panels import *   # noqa: F403 - panel builders, palette, Layout, THR, fixed, ...
 
@@ -9,7 +8,7 @@ L = Layout()
 
 # Two nodes, so an unscoped max() or avg() over node_* mixes them. The hero tiles and gauges
 # take the WORST node, the Nodes row draws both, and every panel after it is pinned to the
-# $node picker by scope_to_node() at the bottom of this file. `instance` is the node name.
+# $node picker by scope_to_node(), near the bottom of this file. `instance` is the node name.
 CPU_PCT = '100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval])))'
 MEM_PCT = "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)"
 TEMP_F = 'node_hwmon_temp_celsius{chip=~"platform_coretemp.*"} * 9 / 5 + 32'
@@ -803,16 +802,7 @@ L.add([
                                               "custom.axisPlacement": "right"})]), 12, 7),
 ])
 
-
-def scope_to_node(expr):
-    """Add instance="$node" to every node_* selector. kube_node_* and the rest are untouched."""
-    return re.sub(r"(?<![a-zA-Z0-9_:])(node_[a-zA-Z0-9_]+)(\{)?",
-                  lambda m: m[1] + '{instance="$node"' + (", " if m[2] else "}"), expr)
-
-
-for panel in L.panels[FIRST_SCOPED:]:
-    for target in panel.get("targets", []):
-        target["expr"] = scope_to_node(target["expr"])
+scope_to_node(L.panels[FIRST_SCOPED:])
 
 dashboard = {
     "uid": "talos-k8s-cluster",
