@@ -246,7 +246,7 @@ The drawings come from [`docs/rack/build.mjs`](docs/rack/build.mjs).
 | 📷 | [wyze-bridge](apps/wyze-bridge/) | Wyze cameras → RTSP and snapshots for HA | `:1984` / `:8554` | — |
 | ⚡ | [xcel-itron2mqtt](apps/xcel-itron/) `1.2.0` | Smart meter → MQTT, with a [watchdog](apps/xcel-itron/watchdog.yaml) | — | — |
 | 🔋 | [NUT](apps/nut/) `2.8.5` | Reads the UPS over USB; the Talos `nut-client` extension powers the node off on low battery | `192.168.50.10:3493` | — |
-| 💓 | [node-deadman](apps/node-deadman/) | Heartbeat pushed off-box every 5 min | — | healthchecks.io |
+| 💓 | [node-deadman](apps/node-deadman/) | Heartbeat pushed off-box every 5 min; an email goes out after 15 min of silence | — | healthchecks.io |
 
 Plus the platform itself: `metallb` 0.16.2, `sealed-secrets` 2.22.0,
 `metrics-server` 3.14.0, `local-path`, the Gateway API CRDs, the Intel GPU device
@@ -324,10 +324,6 @@ README: **[cloudflare](terraform/cloudflare/README.md)** ·
       [`nut.yaml`](apps/nut/nut.yaml) explains why this isn't automated yet.
 - [ ] The low-battery shutdown has only been tested against a simulated UPS, not
       with a real power cut.
-- [ ] The remote dead-man check is still on healthchecks.io's defaults — period
-      1 day, grace 1 hour — so it would not fire for 25 hours. It needs the
-      5m / 10m tuning that [`deadman.yaml`](apps/node-deadman/deadman.yaml)
-      documents, and a test notification to prove delivery.
 - [ ] `deadman.yaml` runs `set -u` without `set -e`, so a failed `curl` still
       prints `pinged ok` and the Job still reports Complete. The off-box safety
       net is unaffected; the in-cluster signal can lie.
