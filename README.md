@@ -174,7 +174,7 @@ grant itself more.
 | Hardware | Two Lenovo ThinkCentre M920q, each i5-8500T · 16 GB RAM · 256 GB NVMe |
 | OS | Talos Linux **v1.14.6** — immutable, API-managed, no shell |
 | Control plane | `talos-m920q` at `192.168.50.10`, context `admin@home`. Also runs workloads, including everything with a local volume |
-| Worker | `talos-worker1` at `192.168.50.11`. More capacity, not failover: the API, etcd and the local volumes are all on `talos-m920q` |
+| Worker | `talos-worker1` at `192.168.50.11`. Second home for Traefik, cloudflared and CoreDNS, so ingress and DNS survive losing a pod or this node. Not failover for `talos-m920q`: the API, etcd and the local volumes are all there |
 | Extensions | [Image Factory](talos/schematic.yaml) schematic: `i915`, `intel-ucode`, `mei`, `nut-client` |
 | Acceleration | iGPU at `/dev/dri/renderD128`, advertised as `gpu.intel.com/i915` and used by Frigate for OpenVINO detection |
 | Storage | `local-path` on `/var/mnt/local`, the default StorageClass |
@@ -245,7 +245,7 @@ The drawings come from [`docs/rack/build.mjs`](docs/rack/build.mjs).
 | <img src="https://github.com/VictoriaMetrics.png?size=120" width="18"> | [VictoriaMetrics](argocd/apps/victoria-metrics.yaml) | Metrics store, 3-month retention, 30 Gi | ClusterIP `:8428` | — |
 | <img src="https://cdn.simpleicons.org/grafana/F46800" width="18"> | [Grafana](apps/grafana/) `13.3.2` | Dashboards and datasources, [provisioned from git](apps/grafana/dashboards/) | `grafana.home` | `grafana` |
 | <img src="https://cdn.simpleicons.org/grafana/F46800" width="18"> | [Alloy](apps/k8s-monitoring/values.yaml) | Scrapes the cluster into VictoriaMetrics | — | — |
-| <img src="https://cdn.simpleicons.org/traefikproxy/24A1C1" width="18"> | [Traefik](apps/traefik/) `v3.7.19` | Gateway API controller - every web app on one VIP, routed by Host | `192.168.50.221` → `*.home` | the tunnel's origin |
+| <img src="https://cdn.simpleicons.org/traefikproxy/24A1C1" width="18"> | [Traefik](apps/traefik/) `v3.7.19` | Gateway API controller - every web app on one VIP, routed by Host, 2 replicas | `192.168.50.221` → `*.home` | the tunnel's origin |
 | <img src="https://cdn.simpleicons.org/letsencrypt/003A70/FFFFFF" width="18"> | [cert-manager](argocd/apps/cert-manager.yaml) `v1.21.3` | Let's Encrypt wildcard via Cloudflare DNS-01 | — | — |
 | <img src="https://cdn.simpleicons.org/argo/EF7B4D" width="18"> | [Argo CD](apps/argocd/) `10.18.0` | Reconciles everything in this repo | `argocd.home` | `argocd` |
 | <img src="https://cdn.simpleicons.org/kubernetes/326CE5" width="18"> | [Headlamp](apps/headlamp/) `0.46.0` | Kubernetes UI, signed in with a service account token | `kubernetes.home` | `kubernetes` |

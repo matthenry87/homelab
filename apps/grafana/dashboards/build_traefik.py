@@ -262,7 +262,7 @@ L.add([
         desc="Anything below 1.2 appearing here is worth chasing down to a device."), 8, 7),
 
     (table("Certificates served", [
-        (f'traefik_tls_certs_not_after{{{J}}}', "", {"instant": True})],
+        (f'max by (cn, sans, serial) (traefik_tls_certs_not_after{{{J}}})', "", {"instant": True})],
         novalue=PENDING,
         desc="One row per certificate Traefik is serving, from its own view rather than "
              "cert-manager's - so this is the check that the Secret actually reached the "
@@ -281,18 +281,20 @@ L.add([
         desc="Held-open connections. A steady climb that never falls back is the shape of "
              "a connection leak."), 8, 6),
 
-    (ts("Traefik memory", [('sum(container_memory_working_set_bytes{namespace="traefik", container="traefik"})', "working set"),
-                           ('sum(kube_pod_container_resource_limits{namespace="traefik", container="traefik", resource="memory"})', "limit")],
+    (ts("Traefik memory", [('sum by (pod) (container_memory_working_set_bytes{namespace="traefik", container="traefik"})', "{{pod}}"),
+                           ('max(kube_pod_container_resource_limits{namespace="traefik", container="traefik", resource="memory"})', "limit")],
         unit="bytes", novalue="—",
         overrides=[ovr_name("limit", {"color": fixed(RED), "custom.lineStyle": {"fill": "dash", "dash": [8, 8]},
                                       "custom.fillOpacity": 0})],
-        desc="Sized at 96Mi requested / 192Mi limit as a first guess. If the working set "
+        desc="One line per replica against the per-pod limit. "
+             "Sized at 96Mi requested / 192Mi limit as a first guess. If a working set "
              "tracks the limit, raise it - there is no cpu limit to worry about, per the "
              "repo convention, but memory is the one that gets a pod OOM-killed."), 8, 6),
 
-    (ts("Config reloads (cumulative)", [(f'sum(increase(traefik_config_reloads_total{{{J}}}[1h]))', "reloads/hour")],
+    (ts("Config reloads (cumulative)", [(f'max(increase(traefik_config_reloads_total{{{J}}}[1h]))', "reloads/hour")],
         decimals=0, novalue="0", color=fixed(VIOLET),
-        desc="Each HTTPRoute or Gateway change triggers one. A continuous stream with no "
+        desc="Each HTTPRoute or Gateway change triggers one in every replica, so this is "
+             "the busiest replica rather than the sum. A continuous stream with no "
              "git activity behind it means something is fighting Argo CD - which under "
              "selfHeal is a real possibility worth noticing."), 8, 6),
 ])

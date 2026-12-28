@@ -1510,7 +1510,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "traefik_tls_certs_not_after{job=~\".*traefik.*\"}",
+          "expr": "max by (cn, sans, serial) (traefik_tls_certs_not_after{job=~\".*traefik.*\"})",
           "refId": "A",
           "range": false,
           "instant": true,
@@ -1720,11 +1720,11 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(container_memory_working_set_bytes{namespace=\"traefik\", container=\"traefik\"})",
+          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"traefik\", container=\"traefik\"})",
           "refId": "A",
           "range": true,
           "instant": false,
-          "legendFormat": "working set"
+          "legendFormat": "{{pod}}"
         },
         {
           "datasource": {
@@ -1732,7 +1732,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(kube_pod_container_resource_limits{namespace=\"traefik\", container=\"traefik\", resource=\"memory\"})",
+          "expr": "max(kube_pod_container_resource_limits{namespace=\"traefik\", container=\"traefik\", resource=\"memory\"})",
           "refId": "B",
           "range": true,
           "instant": false,
@@ -1832,7 +1832,7 @@
           "maxHeight": 600
         }
       },
-      "description": "Sized at 96Mi requested / 192Mi limit as a first guess. If the working set tracks the limit, raise it - there is no cpu limit to worry about, per the repo convention, but memory is the one that gets a pod OOM-killed.",
+      "description": "One line per replica against the per-pod limit. Sized at 96Mi requested / 192Mi limit as a first guess. If a working set tracks the limit, raise it - there is no cpu limit to worry about, per the repo convention, but memory is the one that gets a pod OOM-killed.",
       "gridPos": {
         "h": 6,
         "w": 8,
@@ -1855,7 +1855,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(increase(traefik_config_reloads_total{job=~\".*traefik.*\"}[1h]))",
+          "expr": "max(increase(traefik_config_reloads_total{job=~\".*traefik.*\"}[1h]))",
           "refId": "A",
           "range": true,
           "instant": false,
@@ -1926,7 +1926,7 @@
           "maxHeight": 600
         }
       },
-      "description": "Each HTTPRoute or Gateway change triggers one. A continuous stream with no git activity behind it means something is fighting Argo CD - which under selfHeal is a real possibility worth noticing.",
+      "description": "Each HTTPRoute or Gateway change triggers one in every replica, so this is the busiest replica rather than the sum. A continuous stream with no git activity behind it means something is fighting Argo CD - which under selfHeal is a real possibility worth noticing.",
       "gridPos": {
         "h": 6,
         "w": 8,

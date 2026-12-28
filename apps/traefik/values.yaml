@@ -108,14 +108,37 @@ service:
     externalTrafficPolicy: Local
 
 deployment:
-  replicas: 1
+  # One per node, enforced by topologySpreadConstraints below. For LAN clients this is
+  # failover, not load balancing: MetalLB L2 announces the VIP from one node at a time, and
+  # externalTrafficPolicy: Local keeps the traffic on that node's pod. cloudflared comes in
+  # through the ClusterIP, so tunnel traffic does use both.
+  replicas: 2
   podAnnotations:
     # Pod-level, not Service-level: the LoadBalancer Service does not expose the metrics
-    # port, and annotating both would double-scrape. One replica, so there is no risk of
-    # discovery alternating between pods.
+    # port, and annotating both would double-scrape. With two replicas it also has to be
+    # per pod - Service discovery would alternate between them and corrupt the counters.
     # These are k8s.grafana.com/*, NOT prometheus.io/* - the latter are silently ignored.
     k8s.grafana.com/scrape: "true"
     k8s.grafana.com/metrics.portNumber: "9100"
+
+# A drain may take one replica, never both.
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# DoNotSchedule on purpose. With a node down, the replacement pod waits as Pending while the
+# survivor serves, then lands on the right node. ScheduleAnyway could stack both on one node,
+# and nothing would ever move them apart again.
+# matchLabelKeys counts each rollout's pods separately, so the old ones do not skew placement.
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: DoNotSchedule
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: traefik
+        app.kubernetes.io/instance: traefik-traefik
+    matchLabelKeys: [pod-template-hash]
 
 metrics:
   # Keep Traefik's own internal routers (ping@internal, prometheus@internal, ...) out of the
