@@ -18,6 +18,14 @@ spec:
         k8s.grafana.com/metrics.portName: metrics
     spec:
       securityContext: {runAsUser: 65532, runAsGroup: 65532, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      # One connector per node. DoNotSchedule rather than ScheduleAnyway for the reason in
+      # apps/traefik/values.yaml: a stacked pair never moves apart by itself.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector: {matchLabels: {app: cloudflared}}
+          matchLabelKeys: [pod-template-hash]
       containers:
         - name: cloudflared
           image: cloudflare/cloudflared:2026.11.1
@@ -30,3 +38,11 @@ spec:
           resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 256Mi}}
           livenessProbe: {httpGet: {path: /ready, port: 2000}, initialDelaySeconds: 15, periodSeconds: 30}
           readinessProbe: {httpGet: {path: /ready, port: 2000}, initialDelaySeconds: 5, periodSeconds: 15}
+---
+# A drain may take one connector, never both.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: cloudflared, namespace: home}
+spec:
+  minAvailable: 1
+  selector: {matchLabels: {app: cloudflared}}
