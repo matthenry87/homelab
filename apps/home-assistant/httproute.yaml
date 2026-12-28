@@ -19,8 +19,10 @@
 # Google's unattended POST with a login page and break every voice command.
 #
 # Client IP survives the extra hop: HA's .storage/http already has use_x_forwarded_for with
-# trusted_proxies 10.244.0.0/16, which covers Traefik's pod IP as well as cloudflared's, and
-# the chain arrives as "<client>, <cloudflared pod>" with Traefik as the peer. HA walks
+# trusted_proxies 10.244.0.0/16, which covers cloudflared's pod IP and a Traefik pod on HA's
+# own node. A Traefik pod on the other node arrives as that NODE's IP (flannel masquerades
+# pod -> remote node IP), so 192.168.50.11/32 is trusted too; without it HA answers 400. The
+# chain arrives as "<client>, <cloudflared pod>" with Traefik as the peer. HA walks
 # X-Forwarded-For from the right and skips trusted hops, so it still logs the real address.
 #
 # No `timeouts:` here on purpose. HA's frontend is a single long-lived websocket and a

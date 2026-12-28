@@ -1,0 +1,48 @@
+# Speech-to-text for Home Assistant Assist, over the Wyoming protocol.
+#
+# For English the server picks Fluid Speech Pro (a Parakeet fine-tune), not a Whisper model:
+# faster and more accurate. The model is downloaded into the PVC on first start.
+#
+# Wyoming has no login, so this stays a ClusterIP Service with no route or VIP.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: wyoming-whisper-data, namespace: home}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 5Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: wyoming-whisper, namespace: home}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: wyoming-whisper}}
+  template:
+    metadata:
+      labels: {app: wyoming-whisper}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: {kubernetes.io/hostname: talos-worker1}   # Frigate and HA load the other node
+      securityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: whisper
+          image: rhasspy/wyoming-whisper:3.12.0
+          args: [--language, en, --cpu-threads, "4"]
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          ports: [{containerPort: 10300, name: wyoming}]
+          resources: {requests: {cpu: 250m, memory: 1536Mi}, limits: {memory: 3Gi}}
+          # The port only opens once the model is loaded, so the first start waits for the download.
+          startupProbe: {exec: {command: [/usr/src/.venv/bin/python3, -m, wyoming_faster_whisper.health_check]}, timeoutSeconds: 20, periodSeconds: 30, failureThreshold: 30}
+          livenessProbe: {exec: {command: [/usr/src/.venv/bin/python3, -m, wyoming_faster_whisper.health_check]}, timeoutSeconds: 20, periodSeconds: 60, failureThreshold: 3}
+          readinessProbe: {tcpSocket: {port: 10300}, periodSeconds: 20}
+          volumeMounts: [{name: data, mountPath: /data}]
+      volumes:
+        - {name: data, persistentVolumeClaim: {claimName: wyoming-whisper-data}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: wyoming-whisper, namespace: home}
+spec:
+  selector: {app: wyoming-whisper}
+  ports: [{name: wyoming, port: 10300, targetPort: 10300}]
