@@ -13,10 +13,12 @@
 #                                 and the first hostname that serves HA over real TLS
 #                                 without leaving the house)
 #
-# The two public names keep `access = false` in terraform.tfvars and this route changes
-# nothing about that: Traefik adds no authentication, so the guard is still HA's own login
-# plus its ip_ban / login_attempts_threshold. A Cloudflare Access PIN here would answer
-# Google's unattended POST with a login page and break every voice command.
+# Only `ha-mobile` has `access = false`. `ha` is behind Cloudflare Access, with
+# `access_bypass_paths` for clients that cannot answer a PIN, such as Google's unattended
+# POST to /api/google_assistant, and a bypass for the home IP. The reasons are beside the
+# entries in terraform.tfvars. This route changes none of that: Traefik adds no
+# authentication, so wherever Access is skipped the guard is HA's own login plus its
+# ip_ban / login_attempts_threshold.
 #
 # Client IP survives the extra hop: HA's .storage/http already has use_x_forwarded_for with
 # trusted_proxies 10.244.0.0/16, which covers cloudflared's pod IP and a Traefik pod on HA's
