@@ -255,6 +255,8 @@ The drawings come from [`docs/rack/build.mjs`](docs/rack/build.mjs).
 | 📷 | [wyze-bridge](apps/wyze-bridge/) | Wyze cameras → RTSP and snapshots for HA | `:1984` / `:8554` | — |
 | ⚡ | [xcel-itron2mqtt](apps/xcel-itron/) `1.2.0` | Smart meter → MQTT, with a [watchdog](apps/xcel-itron/watchdog.yaml) | — | — |
 | 🛏️ | [smartbed-mqtt](apps/smartbed-mqtt/) `1.1.22` | Tempur Sleeptracker bed → MQTT, with [startup patches](apps/smartbed-mqtt/patch.js) | — | — |
+| 🎙️ | [Whisper](apps/voice/whisper.yaml) `3.12.0` | Speech-to-text for Home Assistant's voice assistant | ClusterIP `:10300` | — |
+| 🗣️ | [Piper](apps/voice/piper.yaml) `2.5.6` | Text-to-speech for the same | ClusterIP `:10200` | — |
 | 🔋 | [NUT](apps/nut/) `2.8.5` | Reads the UPS over USB; the Talos `nut-client` extension powers the node off on low battery, and an [exporter](apps/nut/exporter.yaml) feeds Grafana | `192.168.50.10:3493` | — |
 | 💓 | [node-deadman](apps/node-deadman/) | Heartbeat pushed off-box every 5 min; an email goes out after 15 min of silence | — | healthchecks.io |
 
