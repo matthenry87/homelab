@@ -28,7 +28,7 @@ Whatever is not committed here does not survive.
 
 <br/>
 
-**2** nodes · **29** Argo CD Applications · **28** scrape jobs / **42** targets · **118k** active series · **3** months retention
+**2** nodes · **32** Argo CD Applications · **28** scrape jobs / **42** targets · **118k** active series · **3** months retention
 
 </div>
 
@@ -117,7 +117,7 @@ flowchart LR
     gh -->|"squash merge"| main(("main"))
     main --> argo["Argo CD<br/>root app-of-apps"]
     main --> tf["Actions<br/>terraform apply"]
-    argo -->|"sync · prune · selfHeal"| node["talos-m920q + talos-worker1<br/>29 Applications"]
+    argo -->|"sync · prune · selfHeal"| node["talos-m920q + talos-worker1<br/>32 Applications"]
     tf -->|"Cloudflare API"| edge["DNS · tunnel ingress · Access"]
     edge -.->|"cloudflared"| node
     main -.->|"talosctl apply-config<br/>by hand"| node
@@ -157,7 +157,7 @@ talosctl upgrade -n <node> --image <the image in talos/patches/02-install.yaml>
 The app-of-apps is applied once, when building the cluster from scratch:
 
 ```sh
-kubectl apply -f argocd/root.yaml   # pulls in the other 29 Applications
+kubectl apply -f argocd/root.yaml   # pulls in the other 32 Applications
 ```
 
 Argo CD reads this repository over SSH with a read-only deploy key, so a public
@@ -257,6 +257,7 @@ The drawings come from [`docs/rack/build.mjs`](docs/rack/build.mjs).
 | 🛏️ | [smartbed-mqtt](apps/smartbed-mqtt/) `1.1.22` | Tempur Sleeptracker bed → MQTT, with [startup patches](apps/smartbed-mqtt/patch.js) | — | — |
 | 🎙️ | [Whisper](apps/voice/whisper.yaml) `3.12.0` | Speech-to-text for Home Assistant's voice assistant | ClusterIP `:10300` | — |
 | 🗣️ | [Piper](apps/voice/piper.yaml) `2.5.6` | Text-to-speech for the same | ClusterIP `:10200` | — |
+| 🤖 | [Claude workstation](apps/claude-workstation/) | Always-on Claude Code with the usual CLIs, driven from the Claude app through Remote Control | `kubectl exec`, below | — |
 | 🔋 | [NUT](apps/nut/) `2.8.5` | Reads the UPS over USB; the Talos `nut-client` extension powers the node off on low battery, and an [exporter](apps/nut/exporter.yaml) feeds Grafana | `192.168.50.10:3493` | — |
 | 💓 | [node-deadman](apps/node-deadman/) | Heartbeat pushed off-box every 5 min; an email goes out after 15 min of silence | — | healthchecks.io |
 
@@ -266,6 +267,25 @@ plugin, exporters for [Cloudflare](apps/cloudflare-exporter/),
 [UniFi](apps/unpoller/) and [blackbox](apps/blackbox/) probes, and the [namespaces](apps/namespaces/home.yaml)
 that have to opt out of Pod Security `baseline` because Home Assistant, Frigate,
 NUT and node-exporter need the host.
+
+### The Claude workstation
+
+A pod on `talos-worker1` that keeps `claude remote-control` running, so a session
+can be started from a phone. It makes outbound connections only. For the first
+sign-in, or just a shell (Ctrl+B then D leaves it running):
+
+```sh
+kubectl -n claude exec -it deploy/claude-workstation -- tmux -u attach
+```
+
+- **What survives a restart:** `/home/claude`, and nothing else. A tool to keep goes in
+  the [Dockerfile](images/claude-workstation/Dockerfile), not `apt install`.
+- **More directories:** add them to `~/.config/claude-rc/dirs`, one per line, and
+  delete the pod. Each gets its own server.
+- **Updating:** merge a change to `images/claude-workstation/`, then put the digest
+  from the Actions job summary into the Deployment.
+- **Cluster access:** read everything but Secrets, and delete pods. No exec.
+- **No backup.** The volume lives on that one node, so push your work.
 
 ### Publishing something
 
@@ -295,14 +315,15 @@ talos/            Image Factory schematic, config patches, gen.sh
   patches-worker/ what differs for a worker node
 argocd/
   root.yaml       the app-of-apps, applied once by hand at bootstrap
-  apps/           29 Applications — Helm charts and the paths below
+  apps/           32 Applications — Helm charts and the paths below
 apps/             one directory per workload, kustomize + SealedSecrets
+images/           container images built here and published to GHCR
 docs/rack/        the rack drawings and the script that generates them
 terraform/
   cloudflare/     all DNS in the zone, the tunnel's ingress list, Access policies
   aws-ci/         the OIDC roles CI assumes — applied from a laptop, so CI holds
                   no IAM rights of its own
-.github/          terraform plan on PRs, apply on merge to main
+.github/          terraform plan on PRs, apply on merge to main; image builds
 AGENTS.md         conventions, and every trap that has already cost hours
 ```
 

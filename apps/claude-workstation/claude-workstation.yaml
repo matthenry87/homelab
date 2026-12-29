@@ -1,0 +1,48 @@
+# An always-on Claude Code workstation, driven from the Claude app or claude.ai/code through
+# Remote Control. The image is images/claude-workstation/.
+#
+# Attach to its terminal, for the first sign-in or a shell (Ctrl+B then D to leave):
+#   kubectl -n claude exec -it deploy/claude-workstation -- tmux -u attach
+#
+# No Service or route: Remote Control only makes outbound connections.
+#
+# The home volume holds the Claude and GitHub logins and has no backup. Push your work.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: claude-home
+  namespace: claude
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 100Gi}}   # local-path does not enforce this
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: claude-workstation, namespace: claude}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: claude-workstation}}
+  template:
+    metadata:
+      labels: {app: claude-workstation}
+    spec:
+      serviceAccountName: claude-workstation
+      hostname: homelab   # names the sessions in the Claude app
+      nodeSelector: {kubernetes.io/hostname: talos-worker1}
+      # Not the `allowPrivilegeEscalation: false` used elsewhere: that would break sudo.
+      securityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: workstation
+          image: ghcr.io/matthenry87/claude-workstation@sha256:3bca1ce94dc4f8383f948d7b2dbb82a1dd472c6f0183a1cbe956366a52188bbb
+          resources: {requests: {cpu: 250m, memory: 1Gi}, limits: {memory: 8Gi}}
+          volumeMounts:
+            - {name: home, mountPath: /home/claude}
+            - {name: tmp, mountPath: /tmp}
+            - {name: shm, mountPath: /dev/shm}
+      volumes:
+        - {name: home, persistentVolumeClaim: {claimName: claude-home}}
+        - {name: tmp, emptyDir: {sizeLimit: 20Gi}}
+        - {name: shm, emptyDir: {medium: Memory, sizeLimit: 1Gi}}   # Chromium needs more than the default 64Mi

@@ -53,3 +53,15 @@ metadata:
   name: headlamp
   labels:
     pod-security.kubernetes.io/enforce: restricted
+---
+# The Claude Code workstation. `baseline` allows sudo inside the container but refuses
+# privileged pods, host mounts and host networking. Prune=false because deleting the
+# namespace would take the home volume, and everything in it, with it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: claude
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
