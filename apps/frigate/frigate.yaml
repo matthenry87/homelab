@@ -102,6 +102,9 @@ spec:
   ports:
     - {name: http, port: 5000, targetPort: 5000}
     - {name: auth, port: 8971, targetPort: 8971}   # authenticated; Gateway backend
+    # Home Assistant's Frigate integration has one URL and takes the stream host from it
+    # (rtsp://<host>:8554/<camera>), so RTSP has to answer on this name as well.
+    - {name: rtsp, port: 8554, targetPort: 8554}
 ---
 # RTSP keeps its own VIP and is deliberately NOT proxied. Traefik's entrypoints default to
 # readTimeout 60s / idleTimeout 180s, which would cut a held-open stream, and a TCP proxy
