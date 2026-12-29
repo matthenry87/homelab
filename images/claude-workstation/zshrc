@@ -1,0 +1,7 @@
+# Starter config, copied to ~/.zshrc on first start only. Edit it freely.
+autoload -Uz compinit && compinit
+HISTFILE=~/.zsh_history HISTSIZE=50000 SAVEHIST=50000
+setopt share_history hist_ignore_dups
+PROMPT='%F{magenta}%m%f %F{cyan}%~%f %# '
+source <(kubectl completion zsh)
+alias k=kubectl
