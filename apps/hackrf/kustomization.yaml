@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources: [hackrf.yaml]
+# Hash-suffixed (the default), so editing exporter.py rolls the pod. The script is only read
+# at process start.
+configMapGenerator:
+  - name: hackrf-exporter-script
+    files: [exporter.py]

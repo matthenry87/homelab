@@ -1,0 +1,61 @@
+# Radio spectrum survey: a HackRF One on USB, swept from 80 to 1000 MHz and exported as
+# power per MHz. exporter.py explains the metrics; the dashboard is "Radio spectrum".
+#
+# Receive only. Nothing here transmits.
+#
+# Pinned to talos-worker1: the HackRF plugs in there. Anywhere else the pod runs, reports
+# hackrf_up 0 and keeps retrying. To move the HackRF, change the nodeSelector.
+#
+# hackrf_sweep needs the HackRF to itself, so nothing else (rtl_433, GQRX) can use it while
+# this runs.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: hackrf, namespace: monitoring}
+spec:
+  replicas: 1
+  # One USB device: two pods can never run at once.
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: hackrf}}
+  template:
+    metadata:
+      labels: {app: hackrf}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: talos-worker1}
+      containers:
+        - name: exporter
+          image: ghcr.io/matthenry87/hackrf@sha256:3f3828c463cf98a6368c24bae6d9c63af6a5bb9a25ffe6fdabd2de2a4c196424
+          command: [python3, -u, /app/exporter.py]
+          # USB access to a device that may be plugged in after the pod starts, the same way
+          # as apps/nut/.
+          securityContext: {privileged: true}
+          ports: [{containerPort: 9199, name: metrics}]
+          env:
+            - {name: FREQ_MIN_MHZ, value: "80"}
+            - {name: FREQ_MAX_MHZ, value: "1000"}   # each extra MHz is two more series
+            # Raise these if known-strong stations barely clear the noise. Lower them if
+            # signals show up at frequencies where nothing transmits (overload).
+            - {name: LNA_GAIN_DB, value: "16"}      # 0-40, steps of 8
+            - {name: VGA_GAIN_DB, value: "20"}      # 0-62, steps of 2
+          # 130m and 30Mi in total against a simulated radio. Check against the real one.
+          resources: {requests: {cpu: 150m, memory: 48Mi}, limits: {memory: 128Mi}}
+          readinessProbe: {httpGet: {path: /healthz, port: 9199}, initialDelaySeconds: 3, periodSeconds: 30}
+          livenessProbe: {httpGet: {path: /healthz, port: 9199}, initialDelaySeconds: 15, periodSeconds: 60}
+          volumeMounts:
+            - {name: script, mountPath: /app, readOnly: true}
+            - {name: usb, mountPath: /dev/bus/usb}
+      volumes:
+        - {name: script, configMap: {name: hackrf-exporter-script}}
+        - name: usb
+          hostPath: {path: /dev/bus/usb, type: Directory}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hackrf
+  namespace: monitoring
+  annotations:
+    k8s.grafana.com/scrape: "true"
+    k8s.grafana.com/metrics.portNumber: "9199"
+spec:
+  selector: {app: hackrf}
+  ports: [{name: metrics, port: 9199, targetPort: 9199}]

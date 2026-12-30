@@ -117,7 +117,7 @@ flowchart LR
     gh -->|"squash merge"| main(("main"))
     main --> argo["Argo CD<br/>root app-of-apps"]
     main --> tf["Actions<br/>terraform apply"]
-    argo -->|"sync · prune · selfHeal"| node["talos-m920q + talos-worker1<br/>32 Applications"]
+    argo -->|"sync · prune · selfHeal"| node["talos-m920q + talos-worker1<br/>33 Applications"]
     tf -->|"Cloudflare API"| edge["DNS · tunnel ingress · Access"]
     edge -.->|"cloudflared"| node
     main -.->|"talosctl apply-config<br/>by hand"| node
@@ -157,7 +157,7 @@ talosctl upgrade -n <node> --image <the image in talos/patches/02-install.yaml>
 The app-of-apps is applied once, when building the cluster from scratch:
 
 ```sh
-kubectl apply -f argocd/root.yaml   # pulls in the other 32 Applications
+kubectl apply -f argocd/root.yaml   # pulls in the other 33 Applications
 ```
 
 Argo CD reads this repository over SSH with a read-only deploy key, so a public
@@ -259,6 +259,7 @@ The drawings come from [`docs/rack/build.mjs`](docs/rack/build.mjs).
 | 🗣️ | [Piper](apps/voice/piper.yaml) `2.5.6` | Text-to-speech for the same | ClusterIP `:10200` | — |
 | 🤖 | [Claude workstation](apps/claude-workstation/) | Always-on Claude Code with the usual CLIs, driven from the Claude app through Remote Control | `kubectl exec`, below | — |
 | 🔋 | [NUT](apps/nut/) `2.8.5` | Reads the UPS over USB; the Talos `nut-client` extension powers the node off on low battery, and an [exporter](apps/nut/exporter.yaml) feeds Grafana | `192.168.50.10:3493` | — |
+| 📡 | [HackRF](apps/hackrf/) `2024.02.1` | Sweeps 80–1000 MHz and graphs what is on the air, receive only | — | — |
 | 💓 | [node-deadman](apps/node-deadman/) | Heartbeat pushed off-box every 5 min; an email goes out after 15 min of silence | — | healthchecks.io |
 
 Plus the platform itself: `metallb` 0.16.2, `sealed-secrets` 2.22.0,
@@ -266,7 +267,7 @@ Plus the platform itself: `metallb` 0.16.2, `sealed-secrets` 2.22.0,
 plugin, exporters for [Cloudflare](apps/cloudflare-exporter/),
 [UniFi](apps/unpoller/) and [blackbox](apps/blackbox/) probes, and the [namespaces](apps/namespaces/home.yaml)
 that have to opt out of Pod Security `baseline` because Home Assistant, Frigate,
-NUT and node-exporter need the host.
+NUT, the HackRF and node-exporter need the host.
 
 ### The Claude workstation
 
@@ -315,7 +316,7 @@ talos/            Image Factory schematic, config patches, gen.sh
   patches-worker/ what differs for a worker node
 argocd/
   root.yaml       the app-of-apps, applied once by hand at bootstrap
-  apps/           32 Applications — Helm charts and the paths below
+  apps/           33 Applications — Helm charts and the paths below
 apps/             one directory per workload, kustomize + SealedSecrets
 images/           container images built here and published to GHCR
 docs/rack/        the rack drawings and the script that generates them
@@ -376,7 +377,7 @@ README: **[cloudflare](terraform/cloudflare/README.md)** ·
 
 - [ ] Grafana unified alerting against the VictoriaMetrics datasource, with a
       contact point that has actually delivered a message
-- [ ] More dashboards as code — [three exist](apps/grafana/dashboards/) and
+- [ ] More dashboards as code — [four exist](apps/grafana/dashboards/) and
       the rest are still clicked
 
 **Cluster**
