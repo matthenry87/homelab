@@ -34,7 +34,7 @@ spec:
             - {name: FREQ_MAX_MHZ, value: "1000"}   # each extra MHz is two more series
             # Raise these if known-strong stations barely clear the noise. Lower them if
             # signals show up at frequencies where nothing transmits (overload).
-            - {name: LNA_GAIN_DB, value: "16"}      # 0-40, steps of 8
+            - {name: LNA_GAIN_DB, value: "24"}      # 0-40, steps of 8
             - {name: VGA_GAIN_DB, value: "20"}      # 0-62, steps of 2
           # 130m and 30Mi in total against a simulated radio. Check against the real one.
           resources: {requests: {cpu: 150m, memory: 48Mi}, limits: {memory: 128Mi}}
