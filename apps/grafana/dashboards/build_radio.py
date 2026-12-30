@@ -28,6 +28,9 @@ BANDS = [
     ("915 MHz devices", 902, 927, "Smart meters, LoRa, Z-Wave and cordless gadgets."),
 ]
 COLORS = [CYAN, AMBER, PINK, GREEN]
+# Marks a nearby 433 MHz remote. At LNA 32 / VGA 20 dB the usual peak is about -50, a remote in
+# the house reads -16 to -19, and nothing else has passed -40. Revisit after a gain change.
+STRONG_433 = -30
 
 
 def sel(metric, lo, hi):
@@ -152,7 +155,18 @@ spec = {
     "weekStart": "",
     "panels": L.panels,
     "templating": {"list": []},
-    "annotations": {"list": []},
+    "annotations": {"list": [
+        {"builtIn": 1, "datasource": {"type": "grafana", "uid": "-- Grafana --"},
+         "enable": True, "hide": True, "iconColor": "rgba(0, 211, 255, 1)",
+         "name": "Annotations & Alerts", "type": "dashboard"},
+        # The query must live in `target`; build_networking.py explains why. A marker sits at
+        # the scrape, so the signal came in the minute before it.
+        {"datasource": DS, "enable": True, "hide": False, "iconColor": AMBER,
+         "name": "Strong 433 MHz signal", "iconSize": 12,
+         "target": {"expr": f'{PEAK}{{mhz="433"}} > {STRONG_433}',
+                    "refId": "Anno", "interval": "", "legendFormat": "Strong 433 MHz signal"},
+         "titleFormat": "Strong 433 MHz signal"},
+    ]},
 }
 
 if __name__ == "__main__":
