@@ -1324,6 +1324,37 @@
     "list": []
   },
   "annotations": {
-    "list": []
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      },
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "victoriametrics"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "#FBBF24",
+        "name": "Strong 433 MHz signal",
+        "iconSize": 12,
+        "target": {
+          "expr": "radio_power_peak_db{mhz=\"433\"} > -30",
+          "refId": "Anno",
+          "interval": "",
+          "legendFormat": "Strong 433 MHz signal"
+        },
+        "titleFormat": "Strong 433 MHz signal"
+      }
+    ]
   }
 }
