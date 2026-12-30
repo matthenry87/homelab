@@ -1,0 +1,44 @@
+# TEMPORARY. Listens for wireless sensors (weather stations, tire pressure, meters) to find
+# out whether a dedicated receiver is worth buying. The spectrum sweep in hackrf.yaml is at
+# 0 replicas meanwhile, because the HackRF does one job at a time.
+#
+# Everything decoded goes to the pod log and nowhere else: it includes neighbours' devices.
+#   kubectl -n monitoring logs deploy/hackrf-sensor-trial | grep '"model"'
+#
+# To end the trial, delete this file, drop it from kustomization.yaml and set hackrf.yaml
+# back to 1 replica.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: hackrf-sensor-trial, namespace: monitoring}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: hackrf-sensor-trial}}
+  template:
+    metadata:
+      labels: {app: hackrf-sensor-trial}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: talos-worker1}
+      containers:
+        - name: rtl-433
+          image: ghcr.io/matthenry87/hackrf@sha256:3f3828c463cf98a6368c24bae6d9c63af6a5bb9a25ffe6fdabd2de2a4c196424
+          # Installed at start rather than built into the image, which is only acceptable
+          # because this is a trial. It costs a download on every restart.
+          command: [bash, -euc]
+          args:
+            - |
+              apt-get update -qq
+              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+                rtl-433=25.02-1+deb13u1 soapysdr0.8-module-hackrf=0.3.4-2 >/dev/null
+              # 90s on each band in turn, so a device is heard about a third of the time.
+              # AMP=0 keeps the RF amplifier off. The statistics line every 10 minutes shows
+              # that it is still listening when nothing is decoded.
+              exec rtl_433 -d driver=hackrf -g AMP=0,LNA=32,VGA=24 -s 2000000 \
+                -f 315M -f 433.92M -f 915M -H 90 -Y autolevel \
+                -M time:iso:utc -M level -M protocol -M stats:1:600 -F json
+          securityContext: {privileged: true}   # USB access, as in hackrf.yaml
+          resources: {requests: {cpu: 250m, memory: 64Mi}, limits: {memory: 512Mi}}
+          volumeMounts: [{name: usb, mountPath: /dev/bus/usb}]
+      volumes:
+        - name: usb
+          hostPath: {path: /dev/bus/usb, type: Directory}

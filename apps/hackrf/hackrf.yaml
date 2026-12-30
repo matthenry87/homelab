@@ -12,7 +12,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: {name: hackrf, namespace: monitoring}
 spec:
-  replicas: 1
+  replicas: 0   # paused for sensor-trial.yaml; normally 1
   # One USB device: two pods can never run at once.
   strategy: {type: Recreate}
   selector: {matchLabels: {app: hackrf}}
