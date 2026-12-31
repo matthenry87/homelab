@@ -390,7 +390,7 @@ README: **[cloudflare](terraform/cloudflare/README.md)** ·
 
 **Home**
 
-- [ ] The remaining Reolink E1 Pro and RLC-811A cameras into Frigate, with the
+- [ ] The RLC-811A cameras into Frigate, with the
       RLC-811A powered by the PoE switch, and the dead Wyze units replaced
 - [ ] ESPHome ESP32 Bluetooth proxies — Talos ships with `CONFIG_BT` unset, so
       the M920q's onboard Bluetooth is unusable and BLE has to arrive over the

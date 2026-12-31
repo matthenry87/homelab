@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: frigate-printer-cam
+  namespace: frigate
+spec:
+  encryptedData:
+    FRIGATE_PRINTER_RTSP_PASSWORD: AgBW0JW33T143gsq86ARP7nbuCI1KaqYTIoRGn5dngOXLfqkRbjji8fcAo0iAf4pyOwMWyeIO9vAT8taKRi5tcaO5t9DJEvzqkX7O/WG0JUtmlKUtjN6PQMqxt250XRZQM2WUHi/VbuLBqibsCeN7++GBQptCm9WGKIzetKZw8h2cbElj7sclSSARHxI7gTzFZGMBWpvNOkspmA4ljXaIWEmRfCPMkJMScsixnNi2CGJFNw6V1dhWYa6+TNYZyBf1lrNLsHqQFuSxjg9u47ZXpgNUMR75DV8IOQ0Glw4bsRAk4gC5y4F5Zaim3CxNDo414hW/g+ZZq6kgNuhompdMorXET2AHAyMQv3pHMgxQMTPO1suStBvaw98imG/LDtA6ZRCIan9LAFuxTGnigPFedu0ary3VBeLY3XGPuaM9Uh/+zhS5iEOh/W8+Gdz9s/xaihigu8Qd/obmQjBsmMhHryqI1en21NPMfacUKbJr0PFCl8Oh5zPZiBmxCg+q8Fh8D0OXS3k671TsvtJQsxu8/nXBkkJk/xvKi6YLJLRkNwRWbQbeEoeoDUWh1fZDfQuGKahTCxgC/Jd56cJC8dy4ZNxJJ9iVVfmt9UAohyOKAbXc3Ovnp9S80Ozl4AX37oOVZKTFbi8MbwiqfnJeMpOYdBx8IBtWx3BuDNQR8R/ZPN5vuWXxC4upC6Ud7yl1aJnsgr5fhsGbyvUZ3Uuhd/+wHuKJQ==
+  template:
+    metadata:
+      name: frigate-printer-cam
+      namespace: frigate
