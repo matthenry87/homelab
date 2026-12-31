@@ -7,12 +7,12 @@
 # hackrf_up 0 and keeps retrying. To move the HackRF, change the nodeSelector.
 #
 # hackrf_sweep needs the HackRF to itself, so nothing else (rtl_433, GQRX) can use it while
-# this runs.
+# this runs. To record or decode something, scale this to 0 and use decoder.yaml.
 apiVersion: apps/v1
 kind: Deployment
 metadata: {name: hackrf, namespace: monitoring}
 spec:
-  replicas: 1
+  # No `replicas`, so that Argo CD leaves a manual scale to 0 alone. It defaults to 1.
   # One USB device: two pods can never run at once.
   strategy: {type: Recreate}
   selector: {matchLabels: {app: hackrf}}
