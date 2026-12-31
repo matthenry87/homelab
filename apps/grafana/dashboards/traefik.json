@@ -98,7 +98,7 @@
       "description": "Everything arriving on any entrypoint, LAN and tunnel together. Measured baseline before Traefik existed was ~856 requests/hour at the Cloudflare edge, so expect roughly 0.2-0.3/s plus LAN traffic.",
       "gridPos": {
         "h": 4,
-        "w": 3,
+        "w": 4,
         "x": 0,
         "y": 0
       }
@@ -179,7 +179,7 @@
       "gridPos": {
         "h": 4,
         "w": 3,
-        "x": 3,
+        "x": 4,
         "y": 0
       }
     },
@@ -263,84 +263,12 @@
       "gridPos": {
         "h": 4,
         "w": 3,
-        "x": 6,
+        "x": 7,
         "y": 0
       }
     },
     {
       "id": 4,
-      "type": "stat",
-      "title": "BACKENDS UP",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "editorMode": "code",
-          "expr": "sum(traefik_service_server_up{job=~\".*traefik.*\"})",
-          "refId": "A",
-          "range": true,
-          "instant": false,
-          "legendFormat": ""
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#34D399"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "text",
-                "value": null
-              }
-            ]
-          },
-          "noValue": "—",
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "auto",
-        "wideLayout": true,
-        "showPercentChange": false,
-        "percentChangeColorMode": "standard",
-        "text": {
-          "valueSize": 26,
-          "titleSize": 13
-        }
-      },
-      "description": "Backend servers Traefik believes are healthy, one per Service endpoint behind an HTTPRoute. Should equal the number of routes while every app has a single replica. Router/service labels are named by the Gateway API provider: httproute-<ns>-<route>-gw-traefik-traefik-gateway-ep-<listener>-0-<hash>@kubernetesgateway. Verified live 2026-12-06.",
-      "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 9,
-        "y": 0
-      }
-    },
-    {
-      "id": 5,
       "type": "stat",
       "title": "CERT DAYS LEFT",
       "datasource": {
@@ -418,12 +346,12 @@
       "gridPos": {
         "h": 4,
         "w": 3,
-        "x": 12,
+        "x": 10,
         "y": 0
       }
     },
     {
-      "id": 6,
+      "id": 5,
       "type": "stat",
       "title": "CONFIG RELOAD",
       "datasource": {
@@ -490,13 +418,13 @@
       "description": "Minutes since Traefik last successfully loaded its dynamic configuration. It reloads whenever an HTTPRoute or the Gateway changes, so a small number right after a sync is expected and a very large one is just a quiet day.",
       "gridPos": {
         "h": 4,
-        "w": 3,
-        "x": 15,
+        "w": 4,
+        "x": 13,
         "y": 0
       }
     },
     {
-      "id": 7,
+      "id": 6,
       "type": "stat",
       "title": "OPEN CONNS",
       "datasource": {
@@ -563,12 +491,12 @@
       "gridPos": {
         "h": 4,
         "w": 3,
-        "x": 18,
+        "x": 17,
         "y": 0
       }
     },
     {
-      "id": 8,
+      "id": 7,
       "type": "stat",
       "title": "RELOAD FAILURES",
       "datasource": {
@@ -637,15 +565,15 @@
       "description": "Placeholder arithmetic that is always zero: Traefik v3 exports only traefik_config_reloads_total and no matching failure counter, so a failed reload shows up as CONFIG RELOAD ageing rather than as a count here. Kept as a labelled gap so the next person does not go looking for the metric.",
       "gridPos": {
         "h": 4,
-        "w": 3,
-        "x": 21,
+        "w": 4,
+        "x": 20,
         "y": 0
       }
     },
     {
       "type": "row",
       "title": "Per route — which app, and is it healthy",
-      "id": 9,
+      "id": 8,
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -656,7 +584,7 @@
       "panels": []
     },
     {
-      "id": 10,
+      "id": 9,
       "type": "timeseries",
       "title": "Requests/s by route",
       "datasource": {
@@ -749,7 +677,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 10,
       "type": "timeseries",
       "title": "p95 latency by route",
       "datasource": {
@@ -854,7 +782,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 11,
       "type": "bargauge",
       "title": "Requests past the top bucket (since Traefik started)",
       "datasource": {
@@ -927,7 +855,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 12,
       "type": "timeseries",
       "title": "Status codes",
       "datasource": {
@@ -1075,13 +1003,13 @@
       "description": "A healthy baseline here is mostly 2xx with a steady trickle of 301 - the web entrypoint permanently redirects every request to HTTPS, so each plain HTTP hit is one 301 plus one 2xx.",
       "gridPos": {
         "h": 7,
-        "w": 8,
+        "w": 12,
         "x": 0,
         "y": 18
       }
     },
     {
-      "id": 14,
+      "id": 13,
       "type": "timeseries",
       "title": "Entrypoint throughput",
       "datasource": {
@@ -1211,95 +1139,15 @@
       "description": "Bytes through the proxy. The measured Cloudflare-side figure before Traefik was ~22MB/hour, which is the floor for the tunnel share of this.",
       "gridPos": {
         "h": 7,
-        "w": 8,
-        "x": 8,
-        "y": 18
-      }
-    },
-    {
-      "id": 15,
-      "type": "bargauge",
-      "title": "Backend retries (24h)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "editorMode": "code",
-          "expr": "sum by (service) (increase(traefik_service_retries_total{job=~\".*traefik.*\"}[24h]))",
-          "refId": "A",
-          "range": true,
-          "instant": false,
-          "legendFormat": "{{service}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#34D399",
-                "value": null
-              },
-              {
-                "color": "#FBBF24",
-                "value": 1
-              },
-              {
-                "color": "#F87171",
-                "value": 10
-              }
-            ]
-          },
-          "noValue": "0",
-          "decimals": 0,
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "displayMode": "lcd",
-        "orientation": "horizontal",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "auto",
-        "sizing": "auto",
-        "minVizWidth": 8,
-        "minVizHeight": 16,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "text": {
-          "valueSize": 14,
-          "titleSize": 12
-        }
-      },
-      "description": "Times Traefik had to retry a backend. Should be flat zero; anything here means an app was refusing connections. Router/service labels are named by the Gateway API provider: httproute-<ns>-<route>-gw-traefik-traefik-gateway-ep-<listener>-0-<hash>@kubernetesgateway. Verified live 2026-12-06.",
-      "gridPos": {
-        "h": 7,
-        "w": 8,
-        "x": 16,
+        "w": 12,
+        "x": 12,
         "y": 18
       }
     },
     {
       "type": "row",
       "title": "Entrypoints, TLS and the proxy itself",
-      "id": 16,
+      "id": 14,
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -1310,7 +1158,7 @@
       "panels": []
     },
     {
-      "id": 17,
+      "id": 15,
       "type": "timeseries",
       "title": "Requests/s by entrypoint",
       "datasource": {
@@ -1403,7 +1251,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 16,
       "type": "timeseries",
       "title": "TLS handshakes/s by version",
       "datasource": {
@@ -1496,7 +1344,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 17,
       "type": "table",
       "title": "Certificates served",
       "datasource": {
@@ -1613,7 +1461,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 18,
       "type": "timeseries",
       "title": "Open connections by entrypoint",
       "datasource": {
@@ -1706,7 +1554,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 19,
       "type": "timeseries",
       "title": "Traefik memory",
       "datasource": {
@@ -1841,7 +1689,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 20,
       "type": "timeseries",
       "title": "Config reloads (cumulative)",
       "datasource": {
