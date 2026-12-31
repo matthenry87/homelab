@@ -36,6 +36,25 @@ const patches = {
       "(0, logger_1.logError)('[Sleeptracker] Could not load helloData');",
       "throw new Error('[Sleeptracker] Could not load helloData');",
     ],
+    // Upstream only polls on a timer (every 5 minutes here), so a move could start and end
+    // without Home Assistant seeing it. Re-check after each command instead: soon, and again
+    // at 40s because a preset can take that long. A new command restarts the sequence.
+    [
+      'setInterval(refreshDeviceData,',
+      `let followUps = [];
+    process.on('bedCommand', () => {
+        followUps.forEach(clearTimeout);
+        followUps = [3, 10, 20, 40].map((s) => setTimeout(refreshDeviceData, s * 1000));
+    });
+    setInterval(refreshDeviceData,`,
+    ],
+  ],
+  'Sleeptracker/requests/sendAdjustableBaseCommand.js': [
+    [
+      'return body.snapshots || [];',
+      `if (bedControlCommand !== Commands_1.Commands.Status) process.emit('bedCommand');
+        return body.snapshots || [];`,
+    ],
   ],
 };
 
