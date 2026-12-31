@@ -10,7 +10,7 @@ resources: [grafana.yaml, httproute.yaml, renderer.yaml, sealed-grafana-admin.ya
 # volume reference, which rolls the pod - that is the mechanism that makes those edits land.
 #
 # OFF for the dashboard ConfigMaps. Each provider polls its directory every 60s
-# (updateIntervalSeconds), and all four volumes are plain configMap mounts with NO subPath -
+# (updateIntervalSeconds), and all five volumes are plain configMap mounts with NO subPath -
 # which is the condition for an in-place ConfigMap update to reach the files at all; with
 # subPath the kubelet never refreshes them and the hash would be load-bearing. So a fixed
 # name is enough: Argo updates the ConfigMap in place, the kubelet refreshes the mount, and
@@ -31,4 +31,8 @@ configMapGenerator:
   # ConfigMap and no new volume mount.
   - name: grafana-dashboards-networking
     files: [dashboards/networking.json, dashboards/traefik.json, dashboards/radio.json]
+    options: {disableNameSuffixHash: true}
+  # Its own directory for the same reason: this one sits at the top level, outside any folder.
+  - name: grafana-dashboards-home
+    files: [dashboards/home-command-center.json]
     options: {disableNameSuffixHash: true}

@@ -40,3 +40,23 @@ providers:
     options:
       path: /etc/grafana/dashboards-networking
       foldersFromFilesStructure: false
+
+  # Home Command Center, which was built in the UI and lives at the top level (folder "").
+  # Its uid matches the UI-built copy, so provisioning takes that copy over and links keep
+  # working.
+  #
+  # Unlike the others it has no generator: the JSON is the source, in Grafana's v2 schema.
+  # To change it, edit a copy in the UI, export the JSON and commit that. The repo is public
+  # and the dashboard shows family names, so the names are looked up by hidden variables
+  # (baby, partner). An export from the UI can bring them back as saved variable values:
+  # check for that before committing.
+  - name: home
+    orgId: 1
+    folder: ""
+    type: file
+    disableDeletion: false
+    allowUiUpdates: false
+    updateIntervalSeconds: 60
+    options:
+      path: /etc/grafana/dashboards-home
+      foldersFromFilesStructure: false

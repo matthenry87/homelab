@@ -370,16 +370,13 @@ README: **[cloudflare](terraform/cloudflare/README.md)** ·
 
 - [ ] NAS over NFS, so Frigate recordings and Home Assistant's 03:30 backup stop
       sharing the one NVMe with everything else
-- [ ] An off-box copy of `grafana-data`, which holds the dashboards that are not
-      in git yet and the restored InfluxDB datasource and has no backup today
+- [ ] An off-box copy of `grafana-data`, which holds the restored InfluxDB datasource and
+      has no backup today
 
 **Observability**
 
 - [ ] Grafana unified alerting against the VictoriaMetrics datasource, with a
       contact point that has actually delivered a message
-- [ ] More dashboards as code — [four exist](apps/grafana/dashboards/) and
-      the rest are still clicked
-
 **Cluster**
 
 - [ ] A third node, and then real etcd quorum across all three. Note before any
