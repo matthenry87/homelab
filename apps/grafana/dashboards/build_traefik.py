@@ -30,8 +30,9 @@ source (pkg/observability/metrics/prometheus.go) rather than from docs or memory
   traefik_router_request_duration_seconds{...same labels..., le}
   traefik_service_requests_total{code, method, protocol, service}
   traefik_service_request_duration_seconds{...same labels..., le}
-  traefik_service_retries_total{service}
-  traefik_service_server_up{service, url}                           (gauge)
+
+Two more are in that source but were absent from the live series on 2026-12-30, so their
+panels were removed: traefik_service_retries_total and traefik_service_server_up.
 
 So the metric names and label names are right. The LABEL VALUES were still unverified when
 this was written; they have since been read off the live series (2026-12-06), and the
@@ -110,7 +111,7 @@ L.add([
           novalue="—",
           desc="Everything arriving on any entrypoint, LAN and tunnel together. "
                "Measured baseline before Traefik existed was ~856 requests/hour at the "
-               "Cloudflare edge, so expect roughly 0.2-0.3/s plus LAN traffic."), 3, 4),
+               "Cloudflare edge, so expect roughly 0.2-0.3/s plus LAN traffic."), 4, 4),
 
     (stat("ERROR RATE", [(f'100 * sum(rate(traefik_entrypoint_requests_total{{{J}, code=~"5.."}}[{RI}])) '
                           f'/ clamp_min(sum(rate(traefik_entrypoint_requests_total{{{J}}}[{RI}])), 0.001)', "")],
@@ -133,13 +134,6 @@ L.add([
                "the entrypoint one because only it can be split per route; the difference "
                "is requests that matched no route (bare-IP 404s)."), 3, 4),
 
-    (stat("BACKENDS UP", [(f'sum(traefik_service_server_up{{{J}}})', "")],
-          decimals=0, graph="none", colormode="value", textsize=26, novalue="—",
-          color=fixed(GREEN),
-          desc="Backend servers Traefik believes are healthy, one per Service endpoint "
-               "behind an HTTPRoute. Should equal the number of routes while every app "
-               "has a single replica. " + LABELS), 3, 4),
-
     (stat("CERT DAYS LEFT", [(f'(min(traefik_tls_certs_not_after{{{J}}}) - time()) / 86400', "")],
           decimals=0, graph="none", colormode="background", textsize=26,
           thresholds=cert_thr, color={"mode": "thresholds"}, novalue="—",
@@ -155,7 +149,7 @@ L.add([
           color=fixed(VIOLET), novalue="—",
           desc="Minutes since Traefik last successfully loaded its dynamic configuration. "
                "It reloads whenever an HTTPRoute or the Gateway changes, so a small number "
-               "right after a sync is expected and a very large one is just a quiet day."), 3, 4),
+               "right after a sync is expected and a very large one is just a quiet day."), 4, 4),
 
     (stat("OPEN CONNS", [(f'sum(traefik_open_connections{{{J}}})', "")],
           decimals=0, graph="area", color=fixed(BLUE), textsize=26, novalue="0",
@@ -169,7 +163,7 @@ L.add([
           desc="Placeholder arithmetic that is always zero: Traefik v3 exports only "
                "traefik_config_reloads_total and no matching failure counter, so a failed "
                "reload shows up as CONFIG RELOAD ageing rather than as a count here. Kept "
-               "as a labelled gap so the next person does not go looking for the metric."), 3, 4),
+               "as a labelled gap so the next person does not go looking for the metric."), 4, 4),
 ])
 
 # ─────────────────────── PER ROUTE ───────────────────────
@@ -224,7 +218,7 @@ L.add([
                    ovr_regex("/^5../", {"color": fixed(RED)})],
         desc="A healthy baseline here is mostly 2xx with a steady trickle of 301 - the "
              "web entrypoint permanently redirects every request to HTTPS, so each plain "
-             "HTTP hit is one 301 plus one 2xx."), 8, 7),
+             "HTTP hit is one 301 plus one 2xx."), 12, 7),
 
     (ts("Entrypoint throughput", [
         (f'sum(rate(traefik_entrypoint_requests_bytes_total{{{J}}}[{RI}]))', "in"),
@@ -233,15 +227,7 @@ L.add([
         overrides=[ovr_name("in", {"color": fixed(CYAN)}),
                    ovr_name("out", {"color": fixed(VIOLET)})],
         desc="Bytes through the proxy. The measured Cloudflare-side figure before Traefik "
-             "was ~22MB/hour, which is the floor for the tunnel share of this."), 8, 7),
-
-    (bargauge("Backend retries (24h)", [(f'sum by (service) (increase(traefik_service_retries_total{{{J}}}[24h]))',
-                                         "{{service}}")],
-              decimals=0, novalue="0",
-              thresholds=THR(("#34D399", None), ("#FBBF24", 1), ("#F87171", 10)),
-              color={"mode": "thresholds"},
-              desc="Times Traefik had to retry a backend. Should be flat zero; anything "
-                   "here means an app was refusing connections. " + LABELS), 8, 7),
+             "was ~22MB/hour, which is the floor for the tunnel share of this."), 12, 7),
 ])
 
 # ─────────────────────── ENTRYPOINTS + TLS ───────────────────────
