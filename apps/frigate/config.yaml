@@ -94,8 +94,13 @@ cameras:
     detect:
       enabled: false
       fps: 5
-      width: 896          # what the camera reports for its sub stream
-      height: 512
+      # Deliberately NOT the sub stream's own 896x512. At the same size ffmpeg skips the GPU
+      # scaler and reads the decoder's surface directly, and on this iGPU that fails every few
+      # minutes ("Failed to sync surface"), killing ffmpeg and with it the recording. Tested
+      # 2026-12-30 for 21 minutes: 19 crashes across three decoders at 896x512, none resized.
+      # Recordings are copied from the stream, so they stay 896x512.
+      width: 672
+      height: 384
     record:
       enabled: true
       retain:
