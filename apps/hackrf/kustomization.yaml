@@ -1,6 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: monitoring
+# decoder.yaml is left out on purpose: it is applied by hand.
 resources: [hackrf.yaml]
 # Hash-suffixed (the default), so editing exporter.py rolls the pod. The script is only read
 # at process start.

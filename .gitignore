@@ -23,3 +23,7 @@ apps/grafana/dashboards/networking-dashboard.json
 # apps/nut/nut-auth.local.yaml (kubeseal input) and talos/patches{,-worker}/90-nut-client.local.yaml
 # (picked up by gen.sh's patches/*.yaml glob; template in talos/nut-client.example.yaml).
 *.local.yaml
+
+# Radio recordings from apps/hackrf/decoder.yaml. One of a remote may be enough to operate it.
+captures/
+*.cs8

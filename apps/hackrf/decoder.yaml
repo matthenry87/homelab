@@ -1,0 +1,53 @@
+# A workbench for recording and decoding radio signals with the HackRF. Receive only.
+#
+# Run by hand. It is deliberately NOT in kustomization.yaml, so Argo CD neither starts nor
+# removes it. The HackRF does one job at a time, so the sweep has to stop first. hackrf.yaml
+# leaves `replicas` out, which is what stops Argo from scaling it back up.
+#
+#   kubectl -n monitoring scale deploy/hackrf --replicas=0
+#   kubectl -n monitoring wait --for=delete pod -l app=hackrf --timeout=60s
+#   kubectl apply -f apps/hackrf/decoder.yaml
+#   kubectl -n monitoring wait --for=condition=Ready pod/hackrf-decoder --timeout=120s
+#   kubectl -n monitoring exec -it hackrf-decoder -- bash
+#
+# Record 60 seconds. Tune 200 kHz or more to the side of the signal: there is a false spike at
+# the exact centre. -n is samples, 2,000,000 a second, 4 MB a second on disk. If the recording
+# clips, lower -l (0-40, steps of 8), then -g (0-62, steps of 2). rtl_433 reads the frequency
+# and the sample rate from the file name.
+#
+#   hackrf_transfer -r test_433.5M_2000k.cs8 -f 433500000 -s 2000000 -n 120000000 \
+#     -a 0 -p 0 -l 16 -g 20
+#   rtl_433 -A -r test_433.5M_2000k.cs8     # -A describes signals it has no decoder for
+#
+# Copy recordings out before deleting the pod: they go with it. Keep them out of git, because
+# a recording of a remote may be all it takes to operate the thing it controls.
+#
+#   kubectl -n monitoring cp hackrf-decoder:/captures ./captures
+#   kubectl -n monitoring delete pod hackrf-decoder
+#   kubectl -n monitoring scale deploy/hackrf --replicas=1
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hackrf-decoder
+  namespace: monitoring
+  # Not app=hackrf: the metrics Service selects on that.
+  labels: {app: hackrf-decoder}
+spec:
+  nodeSelector: {kubernetes.io/hostname: talos-worker1}    # where the HackRF is plugged in
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  containers:
+    - name: decoder
+      image: ghcr.io/matthenry87/hackrf@sha256:3f3828c463cf98a6368c24bae6d9c63af6a5bb9a25ffe6fdabd2de2a4c196424
+      command: [sleep, infinity]
+      workingDir: /captures
+      securityContext: {privileged: true}   # USB access, as in hackrf.yaml
+      resources: {requests: {cpu: 250m, memory: 128Mi}, limits: {memory: 2Gi}}
+      volumeMounts:
+        - {name: captures, mountPath: /captures}
+        - {name: usb, mountPath: /dev/bus/usb}
+  volumes:
+    - name: captures
+      emptyDir: {sizeLimit: 10Gi}      # about 40 minutes at 2 million samples a second
+    - name: usb
+      hostPath: {path: /dev/bus/usb, type: Directory}
