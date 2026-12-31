@@ -3157,8 +3157,8 @@
             "name": "ffkzn9bzaqha8f"
            },
            "spec": {
-            "alias": "${partner_name}",
-            "query": "SELECT last(\"latitude\") AS \"latitude\", last(\"longitude\") AS \"longitude\" FROM \"device_tracker.${partner}_pixel_10_pro\" WHERE time > now() - 30d",
+            "alias": "Ashley",
+            "query": "SELECT last(\"latitude\") AS \"latitude\", last(\"longitude\") AS \"longitude\" FROM \"device_tracker.ashley_pixel_10_pro\" WHERE time > now() - 30d",
             "rawQuery": true,
             "resultFormat": "table"
            }
@@ -3284,7 +3284,7 @@
              "mode": "fixed"
             },
             "text": {
-             "fixed": "📱 Pixel 10",
+             "fixed": "📱 Ashley",
              "mode": "fixed"
             },
             "textConfig": {
@@ -3304,7 +3304,7 @@
            "longitude": "longitude",
            "mode": "coords"
           },
-          "name": "Pixel 10",
+          "name": "Ashley",
           "tooltip": true,
           "type": "markers"
          }
@@ -4821,7 +4821,7 @@
             "name": "ffkzn9bzaqha8f"
            },
            "spec": {
-            "alias": "${partner_name}",
+            "alias": "Ashley",
             "query": "SELECT last(\"value\") FROM \"%\" WHERE \"entity_id\" = 'pixel_10_pro_battery_level' AND time > now() - 30d",
             "rawQuery": true,
             "resultFormat": "time_series"
@@ -4930,7 +4930,7 @@
             "name": "ffkzn9bzaqha8f"
            },
            "spec": {
-            "alias": "${partner_name}",
+            "alias": "Ashley",
             "query": "SELECT last(\"state\") FROM \"sensor.pixel_10_pro_battery_state\" WHERE time > now() - 30d",
             "rawQuery": true,
             "resultFormat": "time_series"
@@ -9625,72 +9625,6 @@
      "regex": "/^(\\S+) Sleep/",
      "sort": "disabled",
      "definition": "SELECT last(\"friendly_name_str\") FROM /^sensor\\.nursery_.+_sleep_state$/",
-     "options": [],
-     "multi": false,
-     "includeAll": false,
-     "allowCustomValue": false
-    }
-   },
-   {
-    "kind": "QueryVariable",
-    "spec": {
-     "name": "partner",
-     "current": {
-      "text": "",
-      "value": ""
-     },
-     "hide": "hideVariable",
-     "refresh": "onDashboardLoad",
-     "skipUrlSync": true,
-     "description": "Looked up, not written here: this repo is public",
-     "query": {
-      "kind": "DataQuery",
-      "group": "influxdb",
-      "version": "v0",
-      "datasource": {
-       "name": "ffkzn9bzaqha8f"
-      },
-      "spec": {
-       "query": "SHOW MEASUREMENTS WITH MEASUREMENT =~ /^device_tracker\\..+_pixel_10_pro$/",
-       "refId": "partner"
-      }
-     },
-     "regex": "/device_tracker\\.(.+)_pixel_10_pro/",
-     "sort": "disabled",
-     "definition": "SHOW MEASUREMENTS WITH MEASUREMENT =~ /^device_tracker\\..+_pixel_10_pro$/",
-     "options": [],
-     "multi": false,
-     "includeAll": false,
-     "allowCustomValue": false
-    }
-   },
-   {
-    "kind": "QueryVariable",
-    "spec": {
-     "name": "partner_name",
-     "current": {
-      "text": "",
-      "value": ""
-     },
-     "hide": "hideVariable",
-     "refresh": "onDashboardLoad",
-     "skipUrlSync": true,
-     "description": "Looked up, not written here: this repo is public",
-     "query": {
-      "kind": "DataQuery",
-      "group": "influxdb",
-      "version": "v0",
-      "datasource": {
-       "name": "ffkzn9bzaqha8f"
-      },
-      "spec": {
-       "query": "SELECT last(\"friendly_name_str\") FROM /^device_tracker\\..+_pixel_10_pro$/",
-       "refId": "partner_name"
-      }
-     },
-     "regex": "/^(\\w+)'s /",
-     "sort": "disabled",
-     "definition": "SELECT last(\"friendly_name_str\") FROM /^device_tracker\\..+_pixel_10_pro$/",
      "options": [],
      "multi": false,
      "includeAll": false,
