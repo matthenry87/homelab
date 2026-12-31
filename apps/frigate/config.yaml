@@ -62,7 +62,7 @@ cameras:
     record:
       enabled: true
       retain:
-        days: 3           # continuous
+        days: 1           # motion only, but this camera sees motion nearly all the time
         mode: motion
       alerts:
         retain: {days: 14}
