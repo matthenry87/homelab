@@ -1348,7 +1348,7 @@
         "name": "Strong 433 MHz signal",
         "iconSize": 12,
         "target": {
-          "expr": "radio_power_peak_db{mhz=\"433\"} > -30",
+          "expr": "count(radio_power_peak_db{mhz=\"433\"} > -30)",
           "refId": "Anno",
           "interval": "",
           "legendFormat": "Strong 433 MHz signal"

@@ -160,10 +160,11 @@ spec = {
          "enable": True, "hide": True, "iconColor": "rgba(0, 211, 255, 1)",
          "name": "Annotations & Alerts", "type": "dashboard"},
         # The query must live in `target`; build_networking.py explains why. A marker sits at
-        # the scrape, so the signal came in the minute before it.
+        # the scrape, so the signal came in the minute before it. count() because Grafana drops
+        # annotations whose value is not above 0, and every power reading is negative.
         {"datasource": DS, "enable": True, "hide": False, "iconColor": AMBER,
          "name": "Strong 433 MHz signal", "iconSize": 12,
-         "target": {"expr": f'{PEAK}{{mhz="433"}} > {STRONG_433}',
+         "target": {"expr": f'count({PEAK}{{mhz="433"}} > {STRONG_433})',
                     "refId": "Anno", "interval": "", "legendFormat": "Strong 433 MHz signal"},
          "titleFormat": "Strong 433 MHz signal"},
     ]},
