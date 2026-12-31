@@ -35,6 +35,11 @@ go2rtc:
       - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.50.160:554/h264Preview_01_main"
     kitchen_sub:
       - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.50.160:554/h264Preview_01_sub"
+    # The password is stored URL-encoded, because it lands inside this URL.
+    printer:
+      - "rtsp://admin:{FRIGATE_PRINTER_RTSP_PASSWORD}@192.168.50.169:554/h264Preview_01_main"
+    printer_sub:
+      - "rtsp://admin:{FRIGATE_PRINTER_RTSP_PASSWORD}@192.168.50.169:554/h264Preview_01_sub"
 
 cameras:
   kitchen:
@@ -67,6 +72,35 @@ cameras:
       enabled: true
       retain:
         default: 14
+
+  # Watches the 3D printer. Object detection is off: there is nothing here for the COCO
+  # model to find.
+  #
+  # Records the SUB stream on purpose. A printing printer is constant motion, so `motion`
+  # retention keeps nearly everything: about 11 GB a day from the 1 Mbps sub stream, against
+  # 33 GB from the 3 Mbps main one, on a disk the node shares with everything else. The main
+  # stream is still in go2rtc above for live view and is only opened while someone watches.
+  printer:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/printer_sub
+          input_args: preset-rtsp-restream
+          roles: [record, detect]
+    live:
+      streams:
+        Main: printer
+        Sub: printer_sub
+    detect:
+      enabled: false
+      fps: 5
+      width: 896          # what the camera reports for its sub stream
+      height: 512
+    record:
+      enabled: true
+      retain:
+        days: 1
+        mode: motion
 
 # Traefik terminates TLS now, so Frigate should not.
 #
