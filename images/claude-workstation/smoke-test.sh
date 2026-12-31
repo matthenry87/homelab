@@ -13,6 +13,8 @@ check terraform version
 check gh --version
 check aws --version
 check gcx --version
+check adb version
+check fastboot --version
 check node --version
 check npm --version
 check uv --version

@@ -54,6 +54,15 @@ RUN cd /tmp \
       69a1b056e16e7900df1995097187c658e3ecc4230f69592933537e4e027baade aws.zip \
  && unzip -q aws.zip && ./aws/install && rm -rf /tmp/*
 
+# --- adb and fastboot. Google publishes only a sha1 (in repository2-3.xml), so the sha256 was
+# taken from a download that matched it.
+RUN cd /tmp \
+ && fetch https://dl.google.com/android/repository/platform-tools_r37.0.3-linux.zip \
+      214548146cadb2ca3508143d8a1d4be4c59de5bb837253e3ede89ed74cf450d1 platform-tools.zip \
+ && unzip -q platform-tools.zip platform-tools/adb platform-tools/fastboot \
+ && install -m 0755 platform-tools/adb platform-tools/fastboot /usr/local/bin/ \
+ && rm -rf /tmp/*
+
 # --- Node and uv.
 RUN cd /tmp \
  && fetch https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-x64.tar.xz \
