@@ -132,6 +132,24 @@ collectors:
         forward_to      = [prometheus.remote_write.vm.receiver]
       }
 
+      // OctoPrint, on a Pi outside the cluster, so nothing can discover it. Needs the
+      // "Prometheus Exporter" plugin (tg44/OctoPrint-Prometheus-Exporter, 0.2.3) with its
+      // "Metrics access" permission given to the Guests group. It carries
+      // OctoPrint's Status permission with it, so anyone on the LAN can then read temperatures,
+      // state and the current file name without a login, but not control anything. The
+      // alternative is an OctoPrint API key in the cluster, and a key can drive the printer.
+      prometheus.scrape "octoprint" {
+        targets = [{
+          __address__ = "192.168.50.193:80",
+          instance    = "octoprint",
+        }]
+        job_name        = "octoprint"
+        metrics_path    = "/plugin/prometheus_exporter/metrics"
+        scheme          = "http"
+        scrape_interval = "60s"
+        forward_to      = [prometheus.remote_write.vm.receiver]
+      }
+
   # The OTLP receiver. A second collector, which is what makes the `collector:` lines on
   # every feature below suddenly mandatory - see the comment on clusterMetrics.
   #

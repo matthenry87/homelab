@@ -32,6 +32,11 @@ spec:
         resources:
           requests: {cpu: 10m, memory: 64Mi}
           limits: {memory: 128Mi}
+        # Pod-level, on the controller only: the certificate expiry, renewal and issuer
+        # metrics are all there. cainjector and the webhook only report on themselves.
+        podAnnotations:
+          k8s.grafana.com/scrape: "true"
+          k8s.grafana.com/metrics.portNumber: "9402"
         webhook:
           resources:
             requests: {cpu: 10m, memory: 32Mi}
