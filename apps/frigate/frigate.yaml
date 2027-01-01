@@ -97,7 +97,8 @@ metadata:
     k8s.grafana.com/metrics.path: /api/metrics
 spec:
   # ClusterIP. 5000 stays for Home Assistant and the Alloy scrape; 8971 is the Gateway's
-  # backend (see httproute.yaml). Neither is on the LAN any more.
+  # backend (see httproute.yaml). Neither is on the LAN any more, except two read-only
+  # printer camera paths on 5000 (see httproute-printer-cam.yaml).
   type: ClusterIP
   selector: {app: frigate}
   ports:

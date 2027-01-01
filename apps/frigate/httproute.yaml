@@ -1,6 +1,7 @@
 # Frigate behind the Traefik Gateway.
 #
-# Backend port 8971, the AUTHENTICATED port - never 5000. Port 5000 reports every caller as
+# Backend port 8971, the AUTHENTICATED port - never 5000. (httproute-printer-cam.yaml is the
+# one exception: two read-only paths, LAN only.) Port 5000 reports every caller as
 # {"username":"anonymous","role":"admin"}, so it must not be reachable through anything that
 # faces the internet. AGENTS.md states this as a rule; the Service split in frigate.yaml is
 # what finally takes 5000 off the LAN as well.
