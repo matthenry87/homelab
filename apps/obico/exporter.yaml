@@ -1,0 +1,52 @@
+# Obico's failure scores for Grafana. exporter.py explains where they come from.
+#
+# Shares the web pod's database volume, read-only. It is ReadWriteOnce, which allows that
+# because local-path ties both pods to the same node.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: obico-exporter, namespace: obico}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: obico-exporter}}
+  template:
+    metadata:
+      labels: {app: obico-exporter}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 65534   # the user Obico runs as, which owns the database
+        runAsGroup: 65534
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: exporter
+          image: python:3.13.17-slim
+          command: [python3, -u, /app/exporter.py]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+          ports: [{containerPort: 9199, name: metrics}]
+          resources: {requests: {cpu: 10m, memory: 48Mi}, limits: {memory: 96Mi}}
+          # /healthz does not touch the database: an unreadable one should show up as
+          # obico_up 0, not as a restarting pod.
+          readinessProbe: {httpGet: {path: /healthz, port: 9199}, initialDelaySeconds: 3, periodSeconds: 30}
+          livenessProbe: {httpGet: {path: /healthz, port: 9199}, initialDelaySeconds: 15, periodSeconds: 60}
+          volumeMounts:
+            - {name: script, mountPath: /app, readOnly: true}
+            - {name: data, mountPath: /data, readOnly: true}
+      volumes:
+        - {name: script, configMap: {name: obico-exporter-script}}
+        - {name: data, persistentVolumeClaim: {claimName: obico-data}}   # created by the chart
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: obico-exporter
+  namespace: obico
+  annotations:
+    k8s.grafana.com/scrape: "true"
+    k8s.grafana.com/metrics.portNumber: "9199"
+spec:
+  selector: {app: obico-exporter}
+  ports: [{name: metrics, port: 9199, targetPort: 9199}]

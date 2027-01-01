@@ -266,7 +266,7 @@ The drawings come from [`docs/rack/build.mjs`](docs/rack/build.mjs).
 Plus the platform itself: `metallb` 0.16.2, `sealed-secrets` 2.22.0,
 `metrics-server` 3.14.0, `local-path`, the Gateway API CRDs, the Intel GPU device
 plugin, exporters for [Cloudflare](apps/cloudflare-exporter/),
-[UniFi](apps/unpoller/) and [blackbox](apps/blackbox/) probes, and the [namespaces](apps/namespaces/home.yaml)
+[UniFi](apps/unpoller/), [Obico](apps/obico/exporter.py) and [blackbox](apps/blackbox/) probes, and the [namespaces](apps/namespaces/home.yaml)
 that have to opt out of Pod Security `baseline` because Home Assistant, Frigate,
 NUT, the HackRF and node-exporter need the host.
 

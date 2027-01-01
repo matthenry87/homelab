@@ -1,5 +1,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: obico
-# Everything else comes from the chart; see values.yaml.
-resources: [sealed-obico.yaml]
+# Obico itself comes from the chart; see values.yaml.
+resources: [sealed-obico.yaml, exporter.yaml]
+# Hash-suffixed (the default), so editing exporter.py rolls the pod.
+configMapGenerator:
+  - name: obico-exporter-script
+    files: [exporter.py]
