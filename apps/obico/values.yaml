@@ -1,0 +1,50 @@
+# Obico: watches the printer camera for failed prints, without sending pictures anywhere.
+# Consumed by argocd/apps/obico.yaml. OctoPrint (a Pi, not in the cluster) connects out to
+# https://obico.home.matthenry87.com with the "Obico for OctoPrint" plugin.
+#
+# LAN only, and it should stay that way: a linked printer can be controlled from here.
+#
+# A new database starts with root@example.com and a password printed in Obico's public docs.
+# Change it straight away at /admin/app/user/1/password/. The address in /admin/sites/site/1/
+# also has to be obico.home.matthenry87.com, or links to timelapses point at localhost.
+
+obico:
+  siteUsesHttps: true
+  existingSecret: obico        # DJANGO_SECRET_KEY, see sealed-obico.yaml
+  extraEnv:
+    NUM_TRUSTED_PROXIES: "1"   # Traefik
+
+httpRoute:
+  enabled: true
+  parentRefs: [{name: traefik-gateway, namespace: traefik, sectionName: websecure}]
+  hostnames: [obico.home.matthenry87.com]
+
+# The node with room to spare. The volumes are local-path, so the web pod cannot move
+# afterwards anyway.
+nodeSelector: {kubernetes.io/hostname: talos-worker1}
+
+persistence:
+  data: {size: 1Gi}     # SQLite, which is enough for one printer
+  media: {size: 20Gi}   # timelapses and snapshots
+
+# The chart sets cpu limits, which this repo does not use; null removes them.
+# Requests are based on a local run on 2027-01-01: web 161Mi, tasks 316Mi, ml-api 390Mi, all
+# with no printer linked. One detection took 0.07s on 8 cores, 0.7s on one, and Obico runs
+# one every 10s while printing.
+web:
+  resources:
+    requests: {cpu: 50m, memory: 256Mi}
+    limits: {cpu: null, memory: 1Gi}
+tasks:
+  resources:
+    requests: {cpu: 50m, memory: 448Mi}
+    limits: {cpu: null, memory: 2Gi}   # encoding a timelapse needs it, says the chart
+mlApi:
+  resources:
+    requests: {cpu: 100m, memory: 512Mi}
+    limits: {cpu: null, memory: 2Gi}
+redis:
+  image: {tag: 8.8.6-alpine}           # the chart floats on 8.8
+  resources:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {cpu: null, memory: 512Mi}

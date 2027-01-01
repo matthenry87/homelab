@@ -260,6 +260,7 @@ The drawings come from [`docs/rack/build.mjs`](docs/rack/build.mjs).
 | 🤖 | [Claude workstation](apps/claude-workstation/) | Always-on Claude Code with the usual CLIs, driven from the Claude app through Remote Control | `kubectl exec`, below | — |
 | 🔋 | [NUT](apps/nut/) `2.8.5` | Reads the UPS over USB; the Talos `nut-client` extension powers the node off on low battery, and an [exporter](apps/nut/exporter.yaml) feeds Grafana | `192.168.50.10:3493` | — |
 | 📡 | [HackRF](apps/hackrf/) `2024.02.1` | Sweeps 80–1000 MHz and graphs what is on the air, receive only | — | — |
+| 🖨️ | [Obico](apps/obico/) `2026.12.5` | Watches the 3D printer camera for failed prints, with the AI running locally | `obico.home` | — |
 | 💓 | [node-deadman](apps/node-deadman/) | Heartbeat pushed off-box every 5 min; an email goes out after 15 min of silence | — | healthchecks.io |
 
 Plus the platform itself: `metallb` 0.16.2, `sealed-secrets` 2.22.0,
