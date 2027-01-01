@@ -127,6 +127,9 @@ public_apps = {
     service        = "https://traefik.traefik.svc.cluster.local"
     comment        = "Grafana (tunnel)"
     origin_request = { origin_server_name = "grafana.matthenry87.com" }
+
+    # Guests get a PIN here and nowhere else. Give each one a Viewer account in Grafana.
+    access_guests = true
   }
 
   "clock" = {

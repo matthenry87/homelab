@@ -39,6 +39,15 @@ resource "cloudflare_zero_trust_access_policy" "homelab" {
   include = [for email in var.access_emails : { email = { email = email } }]
 }
 
+# People who may reach only the apps that set `access_guests = true`. Separate from
+# the policy above because that one opens every protected app, Argo CD included.
+resource "cloudflare_zero_trust_access_policy" "guests" {
+  account_id = var.account_id
+  name       = "homelab - guest email OTP"
+  decision   = "allow"
+  include    = [for email in var.access_guest_emails : { email = { email = email } }]
+}
+
 resource "cloudflare_zero_trust_access_application" "app" {
   for_each = local.access_apps
 
@@ -62,6 +71,10 @@ resource "cloudflare_zero_trust_access_application" "app" {
     each.value.access_bypass_home ? [{
       id         = cloudflare_zero_trust_access_policy.home_network_bypass.id
       precedence = 2
+    }] : [],
+    each.value.access_guests ? [{
+      id         = cloudflare_zero_trust_access_policy.guests.id
+      precedence = 3
     }] : [],
   )
 }

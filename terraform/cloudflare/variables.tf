@@ -58,6 +58,8 @@ variable "public_apps" {
       access_bypass_home
                      also let requests from `access_bypass_ips` (the home WAN
                      address) through without a PIN. Only with access = true.
+      access_guests  also let the addresses in `access_guest_emails` sign in to
+                     this app. Only with access = true.
   EOT
 
   type = map(object({
@@ -67,6 +69,7 @@ variable "public_apps" {
     access              = optional(bool, true)
     access_bypass_paths = optional(list(string), [])
     access_bypass_home  = optional(bool, false)
+    access_guests       = optional(bool, false)
     origin_request = optional(object({
       http_host_header   = optional(string)
       no_tls_verify      = optional(bool)
@@ -76,8 +79,8 @@ variable "public_apps" {
   }))
 
   validation {
-    condition     = alltrue([for name, app in var.public_apps : app.access || (length(app.access_bypass_paths) == 0 && !app.access_bypass_home)])
-    error_message = "access_bypass_paths / access_bypass_home only mean something on an app with access = true."
+    condition     = alltrue([for name, app in var.public_apps : app.access || (length(app.access_bypass_paths) == 0 && !app.access_bypass_home && !app.access_guests)])
+    error_message = "access_bypass_paths / access_bypass_home / access_guests only mean something on an app with access = true."
   }
 
   validation {
@@ -142,6 +145,25 @@ variable "access_emails" {
   validation {
     condition     = alltrue([for e in var.access_emails : can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", e))])
     error_message = "Every entry must be a plain email address (Access matches these exactly)."
+  }
+}
+
+variable "access_guest_emails" {
+  description = <<-EOT
+    Addresses that can get a one-time PIN ONLY on apps with `access_guests = true`.
+    Use this, not access_emails, for anyone who should not reach the whole cluster.
+
+    Not in terraform.tfvars, for the same reason as access_emails. Supplied as
+
+      CI     the TF_VAR_ACCESS_GUEST_EMAILS repo secret, mapped to TF_VAR_access_guest_emails
+      local  export TF_VAR_access_guest_emails='["guest@example.com"]'
+  EOT
+  type        = list(string)
+  sensitive   = true
+
+  validation {
+    condition     = length(var.access_guest_emails) > 0 && alltrue([for e in var.access_guest_emails : can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", e))])
+    error_message = "Must be a non-empty list of plain email addresses."
   }
 }
 

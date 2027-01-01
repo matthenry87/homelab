@@ -79,6 +79,14 @@ thing you have to write down:
 `terraform output access_unprotected` lists everything currently naked on the
 internet. An unexpected name in that list is a finding.
 
+### Letting someone into one app
+
+`access_emails` opens **every** protected app, Argo CD included. For someone who
+should only see one, set `access_guests = true` on that app and add their address
+to the `TF_VAR_ACCESS_GUEST_EMAILS` repo secret. Every guest can reach every app
+with that flag. Changing a secret does not start a run: dispatch the Terraform
+workflow on `main` afterwards to apply it.
+
 ### Holes in the gate, narrower than a whole hostname
 
 Opting a hostname out entirely is the blunt option. Two finer ones exist, both
@@ -128,6 +136,7 @@ Locally:
 export AWS_PROFILE=sounds-of-craig          # state bucket
 export CLOUDFLARE_API_TOKEN=...             # see below
 export TF_VAR_access_emails='["you@example.com","you@work.example"]'
+export TF_VAR_access_guest_emails='["guest@example.com"]'
 export TF_VAR_access_bypass_ips='["203.0.113.7/32"]'   # the home WAN address
 terraform plan
 terraform apply

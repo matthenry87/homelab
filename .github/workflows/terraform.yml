@@ -42,6 +42,8 @@ jobs:
       # exactly which accounts can authenticate to the cluster. The variable is
       # marked sensitive, so it is redacted in the plan posted to the PR.
       TF_VAR_access_emails: ${{ secrets.TF_VAR_ACCESS_EMAILS }}
+      # Addresses that may reach only the apps with access_guests = true.
+      TF_VAR_access_guest_emails: ${{ secrets.TF_VAR_ACCESS_GUEST_EMAILS }}
       # The home WAN address that skips the Access PIN (access_bypass_home). Also
       # sensitive, also kept out of this public repo.
       TF_VAR_access_bypass_ips: ${{ secrets.TF_VAR_ACCESS_BYPASS_IPS }}
@@ -136,6 +138,8 @@ jobs:
       # exactly which accounts can authenticate to the cluster. The variable is
       # marked sensitive, so it is redacted in the plan posted to the PR.
       TF_VAR_access_emails: ${{ secrets.TF_VAR_ACCESS_EMAILS }}
+      # Addresses that may reach only the apps with access_guests = true.
+      TF_VAR_access_guest_emails: ${{ secrets.TF_VAR_ACCESS_GUEST_EMAILS }}
       # The home WAN address that skips the Access PIN (access_bypass_home). Also
       # sensitive, also kept out of this public repo.
       TF_VAR_access_bypass_ips: ${{ secrets.TF_VAR_ACCESS_BYPASS_IPS }}
