@@ -19,8 +19,12 @@
 #     -a 0 -p 0 -l 16 -g 20
 #   rtl_433 -A -r test_433.5M_2000k.cs8     # -A describes signals it has no decoder for
 #
-# Copy recordings out before deleting the pod: they go with it. Keep them out of git, because
-# a recording of a remote may be all it takes to operate the thing it controls.
+# Copy recordings out BEFORE analyzing them, not just before deleting the pod. Going over the
+# memory limit kills the pod, it does not restart, and the recordings are deleted with it. Read
+# long ones in pieces: 20 seconds at a time in numpy was enough to hit 2Gi.
+#
+# Keep them out of git, because a recording of a remote may be all it takes to operate the
+# thing it controls.
 #
 #   kubectl -n monitoring cp hackrf-decoder:/captures ./captures
 #   kubectl -n monitoring delete pod hackrf-decoder
@@ -38,7 +42,7 @@ spec:
   terminationGracePeriodSeconds: 5
   containers:
     - name: decoder
-      image: ghcr.io/matthenry87/hackrf@sha256:3f3828c463cf98a6368c24bae6d9c63af6a5bb9a25ffe6fdabd2de2a4c196424
+      image: ghcr.io/matthenry87/hackrf@sha256:d9c11e7ffe8810aacf6f72f3cbf4db6b918796051d127ecfb886e8514ef647ac
       command: [sleep, infinity]
       workingDir: /captures
       securityContext: {privileged: true}   # USB access, as in hackrf.yaml
