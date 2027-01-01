@@ -19,7 +19,7 @@ Whatever is not committed here does not survive.
 [![Sealed Secrets](https://img.shields.io/badge/Sealed_Secrets-2.22.0-0075A8?style=for-the-badge)](AGENTS.md#this-repo-is-public)
 
 [![Home Assistant](https://img.shields.io/badge/Home_Assistant-2026.12.2-18BCF2?style=for-the-badge&logo=homeassistant&logoColor=white)](apps/home-assistant/)
-[![Frigate](https://img.shields.io/badge/Frigate-0.18.3-0E6BA8?style=for-the-badge)](apps/frigate/)
+[![Frigate](https://img.shields.io/badge/Frigate-0.18.4-0E6BA8?style=for-the-badge)](apps/frigate/)
 [![Grafana](https://img.shields.io/badge/Grafana-13.3.2-F46800?style=for-the-badge&logo=grafana&logoColor=white)](apps/grafana/)
 [![Terraform](https://img.shields.io/badge/Terraform-Cloudflare-844FBA?style=for-the-badge&logo=terraform&logoColor=white)](terraform/cloudflare/)
 [![Cloudflare](https://img.shields.io/badge/Cloudflare-tunnel_%2B_access-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](terraform/cloudflare/)
@@ -239,7 +239,7 @@ The drawings come from [`docs/rack/build.mjs`](docs/rack/build.mjs).
 | | Service | Role | On the LAN | On the internet |
 | :-: | --- | --- | --- | --- |
 | <img src="https://cdn.simpleicons.org/homeassistant/18BCF2" width="18"> | [Home Assistant](apps/home-assistant/) `2026.12.2` | The reason the cluster exists | `ha.home` · `192.168.50.10:8123` (hostNetwork) | `ha` · `ha-mobile` |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/blakeblackshear/frigate/dev/docs/static/img/branding/logo-dark.svg"><img src="https://raw.githubusercontent.com/blakeblackshear/frigate/dev/docs/static/img/branding/logo.svg" width="18" alt=""></picture> | [Frigate](apps/frigate/) `0.18.3` | NVR with OpenVINO detection on the iGPU | `frigate.home` · RTSP `192.168.50.223:8554` | `frigate` → `:8971` |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/blakeblackshear/frigate/dev/docs/static/img/branding/logo-dark.svg"><img src="https://raw.githubusercontent.com/blakeblackshear/frigate/dev/docs/static/img/branding/logo.svg" width="18" alt=""></picture> | [Frigate](apps/frigate/) `0.18.4` | NVR with OpenVINO detection on the iGPU | `frigate.home` · RTSP `192.168.50.223:8554` | `frigate` → `:8971` |
 | <img src="https://cdn.simpleicons.org/eclipsemosquitto/3C5280/8CA3C7" width="18"> | [Mosquitto](apps/mosquitto/) `2.0.23` | MQTT broker, one user per client (Home Assistant, Frigate, smart bed, Xcel meter, Ulanzi clock, Claude usage sender) | `192.168.50.220:1883` | — |
 | <img src="https://cdn.simpleicons.org/influxdb/22ADF6" width="18"> | [InfluxDB](apps/influxdb/) `1.11.8` | Home Assistant's long-term state history | ClusterIP `:8086` | — |
 | <img src="https://github.com/VictoriaMetrics.png?size=120" width="18"> | [VictoriaMetrics](argocd/apps/victoria-metrics.yaml) | Metrics store, 3-month retention, 30 Gi | ClusterIP `:8428` | — |
