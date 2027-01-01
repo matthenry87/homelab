@@ -65,3 +65,14 @@ metadata:
     pod-security.kubernetes.io/enforce: baseline
   annotations:
     argocd.argoproj.io/sync-options: Prune=false
+---
+# Obico. The AI container runs as root, which `restricted` refuses. Prune=false because
+# deleting the namespace would take the print history and the linked printer with it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: obico
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false

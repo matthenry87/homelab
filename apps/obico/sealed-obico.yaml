@@ -1,0 +1,15 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  creationTimestamp: null
+  name: obico
+  namespace: obico
+spec:
+  encryptedData:
+    DJANGO_SECRET_KEY: AgBCOjQrPCz/2TRvyfXjalEmtQty8VFqPcNsvb8zMibygGzo7InCArTleGU0GGnWIcnGSk1Fa/TxWzvBDN2nl6BFhLoljKWmukARuldYCcBQyr21h9Qu3v6mPmmwPpCyfQDkbniVJ93efW4xr0PL7hF2AsSbs7EZbhT6H1yHcincLoPH84bZWWD8/DyDIhVEcoK5K/ztVeFK6ZL0g1V+IcDN6ekT/TxbQ70gRzkurxcAwbv3QUJjmBKglP5/CYDZjBJKF0eQbERZos4MxoAEfJA8lJiwGkEIzANmQSYTLZRIXyImOl0/jSKU7q223a2lbkYMp/G1VS7c9nbfDagPCnfufLR668YOlzYj68hj9MEmW2HBeJxfYTqKVYqekrQMtHHQ516A5CRtiwtBpIu2427fQzEIlgs2t+8TSSAEvXiiz29uwO46qunDsuCOx61b1Y3JD495o5kFeE1oey2cb7tsdos1DG4snZvbZVVhoGFJvxCQh3neDrJv347p7FpYHT5sBMDjvJplNFMk7SmcLyNJVkmHapqbmzqzcu+KVzYz6iyai5z5XJe1fp2teXoWtVlW3MC6GL7pUy9mBDiXZhEAeiEgjvDkW/jjT7+u1XNUbG+/cfVfIgMBwzf0MPO+vw3MxWLxZHyVwiaoyGpipZFaxD+94AIl1YHzAPeEOk0Ipxs4IaGVz6r9v2HIC74hEqoNIyoEYBfB6OYp6pBfn4qyyCCJvCDkVMxUGxSZlcF4aAuIKq+AGxv1+tCAwaGB4+hg5044Q6UtOfWpNGdum8z2
+  template:
+    metadata:
+      creationTimestamp: null
+      name: obico
+      namespace: obico

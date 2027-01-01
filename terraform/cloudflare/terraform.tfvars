@@ -162,4 +162,4 @@ public_apps = {
 # companion app and Google's fulfillment depend on. Those flip in a follow-up, once this
 # path is proven.
 lan_vip  = "192.168.50.221"
-lan_apps = ["argocd", "frigate", "grafana", "ha", "kubernetes", "printer-cam"]
+lan_apps = ["argocd", "frigate", "grafana", "ha", "kubernetes", "obico", "printer-cam"]
