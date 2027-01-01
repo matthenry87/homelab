@@ -6295,7 +6295,7 @@
            },
            "spec": {
             "alias": "$m",
-            "query": "SELECT last(\"state\") FROM /^update\\./ WHERE time > now() - 30d",
+            "query": "SELECT last(\"state\") FROM /^update\\./ WHERE time > now() - 30d AND \"entity_id\" != 'shellyplugusg4_98c3771093bc_firmware'",
             "rawQuery": true,
             "resultFormat": "time_series"
            }
