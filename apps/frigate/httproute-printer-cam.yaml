@@ -1,0 +1,31 @@
+# The printer camera for OctoPrint, LAN only.
+#
+# OctoPrint needs an MJPEG stream its viewer's browser can open and a JPEG the Pi can fetch.
+# It cannot log in to Frigate for either, so this is the ONE route to the unauthenticated
+# port 5000, where every caller is an admin. What keeps that safe is the match list: two
+# Exact paths, GET only. Never widen it to a PathPrefix - /api/printer/... and the rest of
+# /api include endpoints that change things.
+#
+# Anyone on the LAN can watch the printer. Do not add a public hostname here, and do not
+# add printer-cam to public_apps in terraform/cloudflare/terraform.tfvars.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: printer-cam
+  namespace: frigate
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: traefik
+      sectionName: websecure
+  hostnames:
+    - printer-cam.home.matthenry87.com
+  rules:
+    - matches:
+        - path: {type: Exact, value: /api/printer}              # MJPEG stream
+          method: GET
+        - path: {type: Exact, value: /api/printer/latest.jpg}   # snapshot, for timelapses
+          method: GET
+      backendRefs:
+        - name: frigate
+          port: 5000
