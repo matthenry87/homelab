@@ -37,7 +37,7 @@ spec:
           resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 64Mi}}
       containers:
         - name: frigate
-          image: ghcr.io/blakeblackshear/frigate:0.18.3
+          image: ghcr.io/blakeblackshear/frigate:0.18.4
           envFrom:
             - secretRef: {name: frigate-secrets}
             - secretRef: {name: frigate-printer-cam}
